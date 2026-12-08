@@ -5,6 +5,12 @@
       "poster": "scenes/2026-12-06-sunday.jpg",
       "title": "12월 6일 주일 풍경",
       "date": "2026-12-06"
+    },
+    {
+      "file": "scenes/2026-12-06-sunday-1.jpg",
+      "title": "12월 6일 주일 풍경",
+      "date": "2026-12-06",
+      "pos": "50% 15%"
     }
   ]
 }
