@@ -7,10 +7,46 @@
       "date": "2026-12-06"
     },
     {
+      "file": "scenes/2026-12-06-sunday-praise.mp4",
+      "poster": "scenes/2026-12-06-sunday-praise.jpg",
+      "title": "12월 6일 주일 풍경 · 찬양",
+      "date": "2026-12-06"
+    },
+    {
       "file": "scenes/2026-12-06-sunday-1.jpg",
       "title": "12월 6일 주일 풍경",
       "date": "2026-12-06",
       "pos": "50% 15%"
+    },
+    {
+      "file": "scenes/2026-12-06-sunday-2.jpg",
+      "title": "12월 6일 주일 풍경",
+      "date": "2026-12-06",
+      "pos": "50% 35%"
+    },
+    {
+      "file": "scenes/2026-12-06-sunday-3.jpg",
+      "title": "12월 6일 주일 풍경",
+      "date": "2026-12-06",
+      "pos": "50% 45%"
+    },
+    {
+      "file": "scenes/2026-12-06-sunday-4.jpg",
+      "title": "12월 6일 주일 풍경",
+      "date": "2026-12-06",
+      "pos": "50% 40%"
+    },
+    {
+      "file": "scenes/2026-12-06-sunday-5.jpg",
+      "title": "12월 6일 주일 풍경",
+      "date": "2026-12-06",
+      "pos": "50% 50%"
+    },
+    {
+      "file": "scenes/2026-12-06-sunday-6.jpg",
+      "title": "12월 6일 주일 풍경",
+      "date": "2026-12-06",
+      "pos": "50% 35%"
     }
   ]
 }
