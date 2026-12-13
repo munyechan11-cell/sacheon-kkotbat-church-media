@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "file": "scenes/2026-12-13-sunday.mp4",
+      "poster": "scenes/2026-12-13-sunday.jpg",
+      "title": "12월 13일 주일 풍경",
+      "date": "2026-12-13",
+      "fit": "contain"
+    },
+    {
       "file": "scenes/2026-12-13-bulletin-1.png",
       "title": "12월 13일 주일 주보 1면",
       "date": "2026-12-13",
