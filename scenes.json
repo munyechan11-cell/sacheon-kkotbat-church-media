@@ -1,6 +1,18 @@
 {
   "items": [
     {
+      "file": "scenes/2026-12-20-bulletin-1.png",
+      "title": "12월 20일 주일 주보 1면",
+      "date": "2026-12-20",
+      "fit": "contain"
+    },
+    {
+      "file": "scenes/2026-12-20-bulletin-2.png",
+      "title": "12월 20일 주일 주보 2면",
+      "date": "2026-12-20",
+      "fit": "contain"
+    },
+    {
       "file": "scenes/2026-12-13-award-1.jpg",
       "title": "경남 장애인 체육인 포상을 받은 김명흔 형제를 축복하며",
       "date": "2026-12-13",
