@@ -30,3 +30,7 @@
 `tongdok` 폴더는 바이블 GPS 90일 통독표에 맞춰 날마다 유튜브 영상과 새번역 본문을 여는 웹앱입니다. 주소: https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/tongdok/
 새번역 본문은 들어 있지 않고 유버전(bible.com)으로 연결합니다. 인터넷이 없을 때 읽는 본문은 개역한글입니다. **새번역·개역개정 본문 파일은 여기에 올리지 마십시오.** 읽은 기록은 쓰는 사람의 기기 안에만 저장됩니다.
 같은 날 함께 시작하려면 주소 끝에 `#start-20270125`처럼 날짜를 붙여 보냅니다. `index.html`을 고치면 `sw.js` 첫 줄의 판 이름(`tongdok-…`)도 다른 글자로 바꿔야 이미 설치한 기기에 반영됩니다.
+
+## 말씀 샤우팅 안드로이드 설치 파일
+`shouting-android` 폴더는 안드로이드 앱(apk)을 받는 페이지입니다. 주소: https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/shouting-android/
+QR로 나눈 주소이니 `shouting`, `shouting-android` 폴더를 옮기거나 이름을 바꾸지 마십시오. 새 판은 같은 파일 이름(`malsseum-shouting.apk`)으로 바꿔 올립니다. **서명 열쇠(jks)와 개발자보관용 묶음은 여기에 올리지 마십시오.**
