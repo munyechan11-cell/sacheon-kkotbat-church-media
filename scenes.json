@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "file": "scenes/2026-12-25-order.png",
+      "title": "12월 25일 성탄 감사예배 순서지",
+      "date": "2026-12-25",
+      "fit": "contain"
+    },
+    {
       "file": "scenes/2026-12-20-blessing.mp4",
       "poster": "scenes/2026-12-20-blessing.jpg",
       "title": "12월 20일 주일 · 다음 세대 축복 기도",
