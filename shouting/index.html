@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>말씀 샤우팅</title>
+<meta name="claude:search" content="하루 한 구절씩 365개의 성경 말씀을 소리 내어 외치고 암송하는 휴대폰 앱입니다. 위로, 힘, 치유, 회복, 예수님 다섯 주제로 나뉘고, 말씀을 가려 가며 외운 뒤 목소리를 녹음해 카톡방으로 보냅니다. 주제마다 색이 다른 화면에 말씀이 큰 명조 글씨로 보이고, 외치는 소리가 커지면 글씨가 굵어집니다. 성경 암송 앱, 말씀 녹음 앱.">
+<meta name="description" content="하루 한 구절, 외치고 녹음해서 카톡방으로 보내는 성경 암송 앱">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#c4311d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="말씀 샤우팅">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:"말씀 명조";src:url(noto-serif-kr-var.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:light;--bg:#fff;--ink:#17191e;--soft:#5a606b;--line:#e3e5e9;--fill:#f1f2f5;
+ --위로:#1c4f82;--힘:#c4311d;--치유:#1d6a50;--회복:#f3b61f;--예수님:#5c1c4c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#15171c;--ink:#f1f2f4;--soft:#a9b0bc;--line:#2c3038;--fill:#22262e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15171c;--ink:#f1f2f4;--soft:#a9b0bc;--line:#2c3038;--fill:#22262e}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s ease-out}
+button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+[hidden]{display:none!important}
+main{flex:1;min-height:0;position:relative}
+.page{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(20px + env(safe-area-inset-top)) 20px 32px}
+.page>*{max-width:640px;margin-inline:auto}
+h1{font-size:30px;line-height:1.2;margin:0 auto 6px;letter-spacing:-.02em}
+h2{font-size:20px;margin:34px auto 10px}
+.note{color:var(--soft);margin:0 auto 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+#today{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--f);color:var(--on);--on:#fff;--mask:rgb(255 255 255/.24);--btn:rgb(255 255 255/.16);padding:calc(12px + env(safe-area-inset-top)) 22px 0;transition:background-color .25s}
+#today.dark-ink{--on:#1b1509;--mask:rgb(27 21 9/.18);--btn:rgb(27 21 9/.1)}
+#today>*{width:100%;max-width:720px;margin-inline:auto}
+#today header{display:flex;align-items:center;gap:8px;height:48px;font-weight:600}
+#today header span{flex:1}
+.nav{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+#back{height:40px;padding:0 14px;border-radius:20px;background:var(--btn)}
+#head{margin-top:10px}
+#theme{font-weight:700}
+#ref{font:800 clamp(28px,8vw,40px)/1.2 "말씀 명조",serif;margin:2px 0 0;letter-spacing:-.02em}
+#box{flex:1;min-height:0;overflow-y:auto;margin-block:14px 10px;overscroll-behavior:contain}
+#box.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 56px),transparent);mask-image:linear-gradient(#000 calc(100% - 56px),transparent)}
+#verse{margin:0;font-family:"말씀 명조","Noto Serif KR",AppleMyungjo,serif;font-weight:var(--w,600);line-height:1.48;letter-spacing:-.015em}
+.w,.f,.r{border-radius:.14em}
+[data-mode="1"] .o,[data-mode="3"] .w,[data-mode="2"] .r{color:transparent;background:var(--mask);box-decoration-break:clone;-webkit-box-decoration-break:clone;cursor:pointer}
+#verse .peek,#verse .peek .r{color:inherit;background:none}
+#modes{display:grid;grid-template-columns:repeat(4,1fr);background:var(--btn);border-radius:14px;padding:4px}
+#modes button{height:44px;border-radius:11px;font-weight:600;font-size:16px}
+#modes [aria-pressed=true]{background:var(--on);color:var(--f)}
+#dock{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;padding:16px 0 14px}
+#dock .side{display:grid;gap:4px;justify-items:center;font-size:15px;font-weight:600;min-width:72px;min-height:56px}
+#rec{width:92px;height:92px;border-radius:50%;background:var(--on);color:var(--f);display:grid;place-items:center}
+#rec i{width:38px;height:38px;border-radius:50%;background:currentColor;transition:border-radius .18s ease-out,transform .18s ease-out}
+.rec #rec i{border-radius:7px;transform:scale(.84)}
+#say{grid-column:1/-1;margin:10px 0 0;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;text-align:center}
+#meter{grid-column:1/-1;display:none;width:min(280px,80%);height:8px;border-radius:4px;background:var(--mask);margin-top:8px}
+#meter b{display:block;height:100%;width:0;border-radius:4px;background:var(--on)}
+.rec #modes,.rec .side,.rec header{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.rec #meter{display:block}}
+@media (max-height:640px){#dock{padding:10px 0 8px}#rec{width:76px;height:76px}#head{margin-top:0}}
+#inapp{background:var(--on);color:var(--f);border-radius:14px;padding:12px 14px 4px;margin:4px auto 12px;font-weight:600;line-height:1.4}
+#inapp button{text-decoration:underline;text-underline-offset:3px;min-height:44px;font-weight:700}
+#done{position:absolute;inset:auto 0 0;background:var(--bg);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 20px 16px;transform:translateY(105%);visibility:hidden;transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s .24s;max-width:none!important}
+#done.on{transform:none;visibility:visible;transition-delay:0s}
+#done>*{max-width:640px;margin-inline:auto}
+.player{display:flex;align-items:center;gap:14px}
+.play{flex:none;width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:var(--ink)}
+.len{font-variant-numeric:tabular-nums;font-weight:600}
+.go{display:block;width:100%;min-height:60px;border-radius:16px;background:#fee500;color:#191600;font-weight:800;font-size:20px;margin-top:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.plain{min-height:52px;border-radius:14px;background:var(--fill);font-weight:700;padding:0 14px}
+#quiet{margin:12px auto 0;color:var(--soft)}
+</style>
+<section id="today" aria-label="오늘의 말씀">
+  <header>
+    <span id="date"></span>
+    <button id="back" hidden>오늘로</button>
+    <button class="nav" id="prev" aria-label="앞 말씀"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="nav" id="next" aria-label="다음 말씀"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </header>
+  <div id="inapp" hidden>카톡 안에서 열린 화면에서는 녹음과 보내기가 안 될 수 있습니다. <button id="out">크롬·사파리로 열기</button></div>
+  <div id="head"><div id="theme"></div><h1 id="ref"></h1></div>
+  <div id="box" tabindex="0"><p id="verse"></p></div>
+  <div id="modes" role="group" aria-label="가리며 외우기">
+    <button data-m="0" aria-pressed="true">다 보기</button><button data-m="1" aria-pressed="false">띄엄띄엄</button><button data-m="2" aria-pressed="false">첫 글자</button><button data-m="3" aria-pressed="false">가리기</button>
+  </div>
+  <div id="dock">
+    <button class="side" id="hear"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg><span id="hearT">들어보기</span></button>
+    <button id="rec" aria-label="외치고 녹음하기"><i></i></button>
+    <button class="side" id="text"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12.3h5"/></svg><span>글 보내기</span></button>
+    <p id="say">눌러서 외치기</p>
+    <div id="meter"><b></b></div>
+  </div>
+  <div id="done" aria-label="녹음한 말씀">
+    <div class="player"><button class="play" id="play" aria-label="녹음 듣기"></button><div class="bar"><b id="pos"></b></div><span class="len" id="len"></span></div>
+    <p id="quiet" hidden>소리가 작게 녹음됐습니다. 휴대폰을 조금 더 가까이 두고 외쳐 보세요.</p>
+    <button class="go" id="send">카톡방으로 보내기</button>
+    <div class="two"><button class="plain" id="again">다시 녹음</button><button class="plain" id="close">닫기</button></div>
+  </div>
+</section>
+
+<style>
+#find{width:100%;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:0 16px;font-size:17px;margin:10px auto 12px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chips button{height:44px;padding:0 16px;border-radius:22px;background:var(--fill);font-weight:600}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#rows{list-style:none;padding:0;margin-top:0}
+#rows .mon{font-weight:800;font-size:20px;padding:26px 0 6px}
+#rows button{display:grid;grid-template-columns:52px 1fr 28px;gap:12px;width:100%;text-align:start;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+#rows button:active{transform:none;background:var(--fill)}
+.no{height:40px;border-radius:10px;color:#fff;display:grid;place-items:center;font-weight:800;font-variant-numeric:tabular-nums}
+.no.회복{color:#1b1509}
+#rows strong{display:block}
+#rows small{font-size:16px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}
+#rows svg{margin-top:8px}
+#recs{list-style:none;padding:0;margin-top:0}
+#recs li{padding:16px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:56px 1fr;gap:6px 14px;align-items:center}
+#recs .acts{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:6px}
+#recs .go{margin:0;min-height:52px;font-size:18px}
+#recs small{color:var(--soft);font-size:15px;display:block}
+</style>
+<section class="page" id="list" hidden>
+  <h1>365 말씀</h1>
+  <p class="note" id="count"></p>
+  <input id="find" type="search" placeholder="예: 시편 23, 두려워 말라" aria-label="말씀 찾기" enterkeyhint="search" autocomplete="off">
+  <div class="chips" id="chips"></div>
+  <ol id="rows"></ol>
+</section>
+
+<section class="page" id="mine" hidden>
+  <h1>내 녹음</h1>
+  <p class="note">말씀마다 마지막 녹음 하나를 이 기기에만 보관합니다.</p>
+  <ul id="recs"></ul>
+</section>
+
+<style>
+#set ol{padding-left:1.3em;margin-block:0}
+#set li{margin-bottom:8px}
+#set .plain{width:100%;margin-bottom:10px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button{min-height:56px;border-radius:14px;background:var(--fill);font-weight:700}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label.plain{display:grid;place-items:center;cursor:pointer;text-align:center}
+label.plain:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#set small{font-size:15px;color:var(--soft);display:block;margin-top:30px}
+</style>
+<section class="page" id="set" hidden>
+  <h1>설정과 쓰는 법</h1>
+  <h2>말씀 글자 크기</h2>
+  <div class="seg" id="size" role="group" aria-label="말씀 글자 크기"><button data-s="0">보통</button><button data-s="1" style="font-size:20px">크게</button><button data-s="2" style="font-size:24px">아주 크게</button></div>
+  <h2>녹음해서 카톡방에 올리기</h2>
+  <ol>
+    <li>가운데 둥근 단추를 누르고 말씀을 외칩니다. 다시 누르면 녹음이 끝납니다.</li>
+    <li id="how2">「카톡방으로 보내기」를 누르면 휴대폰의 공유 창이 열립니다.</li>
+    <li id="how3">카카오톡을 고르고, 올릴 방을 고른 뒤 보냅니다.</li>
+  </ol>
+  <h2>카톡의 녹음 기능을 쓰고 싶을 때</h2>
+  <ol>
+    <li>「글 보내기」로 오늘 말씀을 그 카톡방에 먼저 올립니다.</li>
+    <li>그 방에서 글 쓰는 칸 옆의 + 를 누르고 음성메시지를 고릅니다.</li>
+    <li>방금 올린 말씀을 보면서 외치고 보냅니다.</li>
+  </ol>
+  <h2>성경 본문</h2>
+  <p class="note" id="ver"></p>
+  <label class="plain">개역개정 글 파일(txt) 불러오기<input class="vh" type="file" id="gae" accept=".txt,text/plain" multiple></label>
+  <button class="plain" id="krv" hidden>개역한글로 되돌리기</button>
+  <div id="home"><h2>휴대폰 첫 화면에 두기</h2>
+  <button class="plain" id="install" hidden>앱으로 설치하기</button>
+  <p style="margin-top:0">아이폰은 사파리 아래쪽 공유 단추를 누르고 「홈 화면에 추가」를 고릅니다. 안드로이드는 크롬 오른쪽 위 점 세 개를 누르고 「홈 화면에 추가」를 고릅니다.</p></div>
+  <small>본문: 성경전서 개역한글판(대한성서공회, 1961). 글꼴: Noto Serif KR(SIL OFL 1.1). 녹음 변환: lamejs(LGPL 3.0). 녹음한 목소리는 이 기기 밖으로 저절로 나가지 않습니다.</small>
+</section>
+
+</main>
+
+<style>
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{height:60px;font-weight:600;font-size:16px;color:var(--soft)}
+#tabs [aria-current=page]{color:var(--ink);font-weight:800}
+.lock #tabs{background:var(--f);border-color:transparent}.lock #tabs button{visibility:hidden}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,12px);width:max-content;max-width:min(92vw,520px);background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 18px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<nav id="tabs"><button data-p="today" aria-current="page">오늘</button><button data-p="list">365 말씀</button><button data-p="mine">내 녹음</button><button data-p="set">설정</button></nav>
+<div id="toast" role="status"></div>
+<audio id="au" preload="auto"></audio>
+
+<script src="lamejs.iife.js"></script>
+<script src="verses.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

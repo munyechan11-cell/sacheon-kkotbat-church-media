@@ -21,3 +21,7 @@
 ## 성경 관주 앱 (아이폰용)
 `gwanju` 폴더는 홈페이지와 별개인 「성경 관주 찾기」 웹앱입니다. 주소: https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/gwanju/
 공개 저장소이므로 본문은 저작재산권 보호기간이 끝난 개역한글만 들어 있습니다. **개역개정 본문 파일은 여기에 올리지 마십시오.** 관주 자료: OpenBible.info(CC BY).
+
+## 말씀 샤우팅 앱 (아이폰·안드로이드 공용 웹앱)
+`shouting` 폴더는 365 말씀을 외우고 녹음해 카톡방으로 보내는 웹앱입니다. 주소: https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/shouting/
+한 번 연 뒤에는 인터넷 없이 열리고, 녹음은 쓰는 사람의 기기 안에만 저장됩니다. 본문은 개역한글만 들어 있습니다. **개역개정 본문 파일은 여기에 올리지 마십시오.** 구절을 바꾸려면 `verses.js`에서 그 줄을 고치고, `sw.js` 둘째 줄의 판 이름(`shout-…`)도 다른 글자로 바꿔야 이미 설치한 기기에 반영됩니다.
