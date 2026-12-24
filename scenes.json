@@ -1,6 +1,42 @@
 {
   "items": [
     {
+      "file": "scenes/2026-12-20-wiim-1.jpg",
+      "title": "12월 20일 문경구 목사 위임 및 집사·권사 취임 감사예배",
+      "date": "2026-12-20",
+      "pos": "50% 50%"
+    },
+    {
+      "file": "scenes/2026-12-20-wiim-2.jpg",
+      "title": "위임·취임 서약",
+      "date": "2026-12-20",
+      "pos": "50% 45%"
+    },
+    {
+      "file": "scenes/2026-12-20-wiim-3.jpg",
+      "title": "선물·꽃다발 증정",
+      "date": "2026-12-20",
+      "pos": "50% 40%"
+    },
+    {
+      "file": "scenes/2026-12-20-wiim-4.jpg",
+      "title": "위임·취임 감사예배 기념 사진",
+      "date": "2026-12-20",
+      "pos": "50% 40%"
+    },
+    {
+      "file": "scenes/2026-12-27-bulletin-1.png",
+      "title": "12월 27일 주일 주보 1면",
+      "date": "2026-12-27",
+      "fit": "contain"
+    },
+    {
+      "file": "scenes/2026-12-27-bulletin-2.png",
+      "title": "12월 27일 주일 주보 2면",
+      "date": "2026-12-27",
+      "fit": "contain"
+    },
+    {
       "file": "scenes/2026-12-20-bulletin-1.png",
       "title": "12월 20일 주일 주보 1면",
       "date": "2026-12-20",
