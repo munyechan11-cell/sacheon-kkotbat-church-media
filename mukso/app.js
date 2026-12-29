@@ -1,0 +1,223 @@
+{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='dawnstudy',DAY=['일','월','화','수','목','금','토'];
+let S={done:{},notes:{},book:0,fs:19,t:0};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o)S={...S,...o}}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const ymd=(d=new Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const monday=()=>{const d=new Date;d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)};
+let mt;const msg=t=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('msg').hidden=true,3200)};
+
+/* ── 공부 자료: 처음 넣은 책(data/책번호.json) + 앱에서 올린 책(packs) + 앱에서 고친 편(edits) ── */
+const LIB={},CACHE={};let packs={},edits={},db=SOLO,own=true,uid=null,loaded=false,lost=false;const BASE=[];
+const rebuild=()=>{for(const k in LIB)delete LIB[k];
+  for(const b of BASE)LIB[b.n]={n:b.n,name:b.name,L:b.L};
+  for(const n in packs)LIB[n]={n:+n,name:packs[n].name,L:JSON.parse(packs[n].index),pack:packs[n]};
+  for(const id in edits){const b=LIB[id.split('-')[0]],x=b&&b.L.findIndex(l=>l[0]==id);if(b&&x>=0){b.L=b.L.slice();b.L[x]=[id,b.L[x][1],edits[id].t]}}};
+rebuild();
+const books=()=>Object.values(LIB).sort((a,b)=>a.n-b.n);
+const loadBook=async n=>{const p=LIB[n]?.pack,k=n+(p?'@'+p.ver:'');
+  if(!CACHE[k])CACHE[k]=(async()=>{
+    if(!p){const r=await fetch('data/'+n+'.json');if(!r.ok)throw Error('자료를 받지 못했습니다');return r.json()}
+    const s=await Promise.all([...Array(p.chunks)].map((_,i)=>db.doc('packs/'+n+'__'+p.ver+'_'+i).get()));
+    return s.flatMap(d=>{if(!d.exists)throw Error('자료를 받지 못했습니다');return JSON.parse(d.data().j)})})().catch(e=>{delete CACHE[k];throw e});
+  return CACHE[k]};
+const getLesson=async id=>{if(edits[id])return JSON.parse(edits[id].j);return (await loadBook(id.split('-')[0])).find(x=>x.id==id)};
+
+/* ── 진도: 날짜가 아니라 끝낸 편 다음부터 이어 간다. 한 주에 다섯 편 ── */
+const isDone=id=>S.done[id]&&S.done[id].d;
+const curBook=()=>LIB[S.book]||LIB[40]||books()[0];
+const nextIn=b=>b.L.findIndex(l=>!isDone(l[0]));
+const weekDone=()=>{const m=monday();return Object.entries(S.done).filter(([,x])=>x.d&&x.d>=m).sort((a,b)=>a[1].t-b[1].t).map(x=>x[0])};
+const find=id=>{const b=LIB[id.split('-')[0]];const i=b?b.L.findIndex(l=>l[0]==id):-1;return i<0?null:{b,i,l:b.L[i]}};
+
+function home(){
+  if(!books().length)return empty();$('nav').hidden=false;$('wk').hidden=false;
+  const now=new Date,wd=now.getDay(),b=curBook(),ni=nextIn(b),w=weekDone().filter(find),n=w.length;
+  $('hd').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${DAY[wd]}요일`;$('ht').textContent=b.name;
+  $('sun').style.transform=`translateY(${-Math.min(n,5)*25+8}px)`;
+  const up=b.L.filter(l=>!isDone(l[0]));let h='';
+  for(let i=0;i<5;i++){const id=i<n?w[i]:(up[i-n]||[])[0],f=id&&find(id);
+    h+=`<button class="${i<n?'d':i==n?'n':''}" ${id?`data-o="${E(id)}"`:'disabled'} aria-label="${DAY[i+1]}요일 ${f?E(f.b.name+' '+f.l[1]):''} ${i<n?'마침':''}"><i>${i<n?'✓':i+1}</i>${DAY[i+1]}</button>`}
+  $('wk').innerHTML=h;
+  const cnt=b.L.length-up.length,wdn=wd==0||wd==6?5:wd,lack=wdn-1-n;let say;
+  if(n>=5)say='이번 주 다섯 편을 다 마치셨습니다.';
+  else if(wd==0||wd==6)say=`주말은 쉬어 가는 날입니다. 이번 주에 남은 ${5-n}편을 이어서 하셔도 됩니다.`;
+  else say=n?`이번 주 ${n}편을 마치셨습니다.`+(lack>0?` ${lack}편은 주말에 채우셔도 됩니다.`:''):'하루 한 편, 월요일부터 금요일까지 다섯 편입니다.';
+  if(ni<0){const nb=books().find(x=>x.n>b.n&&nextIn(x)>=0)||books().find(x=>nextIn(x)>=0);
+    $('td').innerHTML=`<p class="ref">${E(b.name)} ${b.L.length}편</p><h2>다 마치셨습니다</h2><p class="l">${nb?'다음 책으로 이어 가시겠습니까?':'올라온 자료를 모두 공부하셨습니다.'}</p>${nb?`<button class="btn" data-b="${nb.n}">${E(nb.name)} 시작하기</button>`:''}`;return}
+  const l=b.L[ni],id=l[0];
+  $('td').innerHTML=`<p class="ref">${E(l[1])}</p><h2>${E(l[2])}</h2><p class="key sc" id="kv"></p>
+   <button class="btn" data-o="${E(id)}">${n&&S.done[w[n-1]].d==ymd()?'한 편 더 공부하기':'오늘 공부 시작하기'}</button><p class="mut" style="margin:14px 0 0">${say}</p>
+   <div class="sec"><h3>${E(b.name)} 진도</h3><div class="bar"><b style="width:${cnt/b.L.length*100}%"></b></div><p class="mut" style="margin:0">${b.L.length}편 가운데 ${cnt}편 마침, 남은 공부는 ${Math.ceil(up.length/5)}주 분량입니다.</p></div><div class="sec"><button class="btn g" data-go="ins">설치와 기록 옮기기</button></div>`;
+  getLesson(id).then(x=>{const k=$('kv');if(k&&x)k.textContent=x.v[x.k][2]}).catch(()=>{});
+}
+
+let L=null,step=0,mem=1;const ST=['본문','구약','풀이','맺음','묵상'];
+const vs=(a,b)=>L.v.slice(a,b+1).map((v,i)=>{const c=i==0?L.v[0][0]!=v[0]||a==0&&L.e[0]!=v[0]:L.v[a+i-1][0]!=v[0];return `<p><sup>${c?v[0]+':':''}${E(v[3]||v[1])}</sup>${E(v[2])}</p>`}).join('');
+const blk=b=>typeof b=='string'?`<p>${E(b)}</p>`:`<div class="bq"><h3>${E(b.s)}</h3>${b.q.map(q=>`<p class="f">${E(q)}</p>`).join('')}</div>`;
+const prt=p=>(p.v?`<div class="bq"><h3>${E(p.h)}</h3>${vs(...p.v)}</div>`:p.q?`<div class="bq"><h3>${E(p.h)}</h3>${p.q.map(q=>`<p class="f">${E(q)}</p>`).join('')}</div>`:'')+p.b.map(blk).join('');
+const pick=k=>L.p.filter(p=>k=='open'?p.h=='여는 말':k=='old'?p.h=='구약에서 오는 길':k=='end'?p.h=='맺는 말':!['여는 말','구약에서 오는 길','맺는 말'].includes(p.h)).map(prt).join('');
+const QS=[['a','오늘 본문에서 예수님은 어떤 분이십니까?'],['b','하나님께서 오늘 내게 하시는 말씀은 무엇입니까?'],['c','오늘 하루 무엇을 하겠습니까?']];
+const qs=x=>(x.ask?[['q',x.ask]]:[]).concat(QS);
+
+async function openLes(id,s=0){
+  stop();const f=find(id);if(!f)return;show('les');$('lr').textContent=f.b.name+' '+f.l[1];$('stp').innerHTML='';$('bd').innerHTML='<p class="mut">말씀을 여는 중입니다.</p>';
+  try{const x=await getLesson(id);if(!x)throw 0;L=x;step=s;mem=1;les()}catch{$('bd').innerHTML=`<h2>말씀을 받지 못했습니다</h2><p>인터넷 연결을 확인하신 뒤 다시 열어 주십시오.</p><button class="btn" data-o="${E(id)}">다시 열기</button>`}
+}
+function les(){
+  const f=find(L.id);$('stp').innerHTML=ST.map((t,i)=>`<button data-s="${i}" ${i==step?'aria-current="step"':''}>${t}</button>`).join('');
+  document.documentElement.style.setProperty('--fs',S.fs+'px');let h='';
+  if(step==0)h=`<h2>${E(L.t)}</h2><p class="mut">${E(L.l)}</p><div class="vs">${vs(0,L.v.length-1)}</div><div class="sec">${pick('open')}</div>`;
+  if(step==1)h=`<h2>구약에서 오는 길</h2><p class="mut">오늘 본문이 구약 어디에서 오는지 봅니다.</p>${pick('old')}`;
+  if(step==2)h=`<h2>말씀 풀이</h2><p class="mut">한 대목씩 읽고 풀어 갑니다.</p>${pick('mid')}`;
+  if(step==3)h=`<h2>맺는 말</h2><div style="height:14px"></div>${pick('end')}<div class="sec"><h2>붙잡을 말씀</h2><p class="mut">가려진 자리를 떠올려 보고, 눌러서 확인합니다.</p><div id="mm"></div></div>`;
+  if(step==4){const n=S.notes[L.id]||{};h=`<h2>나의 묵상</h2><p class="mut">쓰시는 대로 저장됩니다.</p>${qs(L).map(([k,q])=>`<label for="n-${k}">${E(q)}</label><textarea id="n-${k}" data-n="${k}">${E(n[k])}</textarea>`).join('')}
+   <div class="nx">${isDone(L.id)?`<button class="btn" data-go="home">처음 화면으로</button><p></p><button class="btn g" id="undo">마침 표시 지우기</button>`:`<button class="btn" id="fin">오늘 공부 마치기</button>`}<p></p><button class="btn g" id="cp">나눌 글 복사하기</button>${own?`<p></p><button class="btn g" id="ed">이 편 글 고치기</button>`:''}</div>`}
+  if(step<4)h+=`<div class="nx"><button class="btn" data-s="${step+1}">다음: ${['구약에서 오는 길','말씀 풀이','맺는 말','나의 묵상'][step]}</button></div>`;
+  $('bd').innerHTML=h;if(step==3)memo();scrollTo(0,0);
+}
+function memo(){const v=L.v[L.k],w=v[2].split(' ');let c=0;
+  $('mm').innerHTML=`<p class="mem">${w.map((x,i)=>{const len=x.replace(/[^가-힣]/g,'').length,hide=mem==3||len>1&&(mem==1?i%4==1:i%2==1);if(hide)c++;return hide?`<button data-m aria-label="가린 말 보기">${E(x)}</button>`:E(x)}).join(' ')}</p><p class="mut">${E(find(L.id).b.name)} ${v[0]}장 ${E(v[3]||v[1])}절</p><div class="row">${['조금 가리기','절반 가리기','모두 가리기'].map((t,i)=>`<button class="chip" data-mem="${i+1}" aria-pressed="${mem==i+1}">${t}</button>`).join('')}</div>`}
+
+function plan(){const b=curBook(),ni=nextIn(b);
+  $('bks').innerHTML=books().map(x=>`<button class="chip" data-bk="${x.n}" aria-pressed="${x==b}">${E(x.name)}</button>`).join('');
+  const c=b.L.filter(l=>isDone(l[0])).length;$('bi').textContent=`${b.L.length}편, 한 주에 다섯 편씩 ${Math.ceil(b.L.length/5)}주입니다. ${c}편을 마치셨습니다.`;
+  let h='';for(let i=0;i<b.L.length;i+=5){const g=b.L.slice(i,i+5),d=g.filter(l=>isDone(l[0])).length,op=ni>=i&&ni<i+5;
+    h+=`<details ${op?'open':''}><summary><b>${i/5+1}주</b><span>${E(g[0][1].match(/^\d+장 \d+/)?.[0]||g[0][1])}절부터</span><em>${d==g.length?'마침':d?d+'/'+g.length:''}</em></summary>${g.map((l,j)=>`<button class="ls ${isDone(l[0])?'d':i+j==ni?'n':''}" data-o="${E(l[0])}"><i>${isDone(l[0])?'✓':''}</i><span><b>${E(l[2])}</b><small>${E(l[1])}</small></span></button>`).join('')}</details>`}
+  $('wks').innerHTML=h}
+const hasNote=n=>n&&(n.q||n.a||n.b||n.c||'').trim();
+function log(){const D=Object.entries(S.done).filter(([,x])=>x.d),N=Object.entries(S.notes).filter(([i,n])=>hasNote(n)&&find(i)).sort((a,b)=>b[1].t-a[1].t);
+  $('lg').innerHTML=`<div class="big"><div><b>${D.length}</b><span>마친 공부</span></div><div><b>${weekDone().length}</b><span>이번 주</span></div><div><b>${N.length}</b><span>쓴 묵상</span></div></div>`+(N.map(([id,n])=>{const f=find(id);return `<button class="nt" data-o="${E(id)}" data-at="4"><b>${E(f.b.name+' '+f.l[1])}</b><p>${E(['q','a','b','c'].map(k=>n[k]).filter(Boolean).join('\n'))}</p></button>`}).join('')||'<p class="sec">아직 쓰신 묵상이 없습니다. 공부를 마칠 때 묵상 칸에 쓰시면 여기에 모입니다.</p>')+`<p class="mut sec" id="syn">${uid?'기록은 같은 계정으로 여는 다른 기기에도 이어집니다.':'기록은 이 휴대폰에 저장됩니다.'}</p>`}
+
+/* ── 설치 ── */
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||/Macintosh/.test(UA)&&navigator.maxTouchPoints>1,AND=/Android/.test(UA),KAKAO=/KAKAOTALK/i.test(UA),APPED=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let ask=null,here=false;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(view=='home'&&!books().length||view=='ins')fresh()});addEventListener('appinstalled',()=>{ask=null;msg('홈 화면에 넣었습니다')});
+const pickBtn=(t='자료 파일 고르기',g='')=>`<input type="file" id="bf"><label class="btn ${g}" for="bf">${t}</label>`;
+const HOW={ios:`<ol><li>사파리 아래쪽(또는 주소창 옆 점 세 개)의 <b>공유</b> 단추를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li><li>이 창을 닫고 홈 화면의 <b>묵상 공부</b>를 엽니다.</li></ol>`,and:`<ol><li>크롬 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>설치</b>를 누릅니다.</li></ol>`};
+function empty(){
+  $('nav').hidden=true;$('wk').hidden=true;$('hd').textContent='하루 한 편, 한 주 다섯 편';$('ht').textContent='성경 묵상 공부';let h;
+  if(!loaded)h='<p class="mut">여는 중입니다.</p>';
+  else if(lost)h='<h2>이 창에는 저장할 수 없습니다</h2><p>개인 정보 보호 창이면 닫으시고, 보통 창에서 다시 열어 주십시오.</p>';
+  else if(KAKAO)h='<h2>휴대폰 인터넷으로 열어 주십시오</h2><p>카카오톡 안에서는 홈 화면에 둘 수 없습니다.</p><button class="btn" id="kk">인터넷으로 열기</button>';
+  else if(IOS&&!APPED&&!here)h=`<h2>먼저 홈 화면에 추가해 주십시오</h2>${HOW.ios}<p class="mut">자료와 기록은 홈 화면의 앱에 따로 저장됩니다. 추가한 뒤 그 앱에서 시작하십시오.</p><p></p><button class="btn g" id="hr">추가하지 않고 이 창에서 쓰기</button>`;
+  else h=`<h2>공부할 자료를 넣어 주십시오</h2><p>받으신 「성경묵상공부_자료.json」 파일을 고르시면 바로 시작됩니다. 처음 한 번만 하시면 됩니다.</p>${pickBtn()}${AND&&!APPED?`<div class="sec"><h3>홈 화면에 두기</h3>${ask?'<button class="btn g" id="iv">홈 화면에 설치하기</button>':HOW.and}</div>`:''}<p class="mut sec">자료와 묵상은 이 기기 안에만 저장되고 밖으로 나가지 않습니다.</p>`;
+  $('td').innerHTML=h}
+function ins(){$('in').innerHTML=`<p>이 앱은 로그인 없이 씁니다. 진도와 묵상은 이 기기 안에만 저장됩니다.</p>
+  ${APPED?'':`<div class="up"><h3>홈 화면에 두기</h3>${IOS?HOW.ios+'<p class="mut">아이폰은 이 창과 홈 화면 앱의 기록이 따로입니다. 아래에서 기록을 저장해 홈 화면 앱에 넣으십시오.</p>':ask?'<button class="btn" id="iv">이 기기에 설치하기</button>':AND?HOW.and:'<p>컴퓨터에서는 크롬 주소창 오른쪽의 설치 단추를 누르십시오. 맥의 사파리는 파일 메뉴의 「Dock에 추가」입니다.</p>'}</div>`}
+  <div class="up"><h3>기록 저장하고 옮기기</h3><p>휴대폰을 바꾸거나 앱을 지우시기 전에 꼭 저장해 두십시오. 다른 기기에서는 저장한 파일을 넣으시면 이어집니다.</p><button class="btn" id="bs">기록 파일로 저장하기</button><p></p>${pickBtn('기록이나 자료 파일 넣기','g')}</div>`}
+async function saveLog(){const t=JSON.stringify({app:'dawnstudy',done:S.done,notes:S.notes,book:S.book}),n='성경묵상공부_기록_'+ymd()+'.json',f=new File([t],n,{type:'application/json'});
+  if((IOS||AND)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name=='AbortError')return}}
+  const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=n;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),9000);msg('기록을 저장했습니다')}
+async function openFile(f){
+  if(/\.(zip|docx)$/i.test(f.name))return msg('원고 파일은 「업데이트」에서 올려 주십시오');
+  let o;try{o=JSON.parse((await f.text()).replace(/^\uFEFF/,''))}catch{return msg('자료 파일이 아닙니다. 「성경묵상공부_자료.json」을 골라 주십시오')}
+  const g=pickLessons(o);let r=o,did=0;
+  for(const c of [o,o?.S,o?.data,o?.log])if(c&&typeof c=='object'&&(c.done||c.notes)){r=c;for(const k of ['done','notes']){let m=c[k];if(typeof m=='string')try{m=JSON.parse(m)}catch{m=null}if(!m||typeof m!='object')continue;
+    for(const id in m){const x=m[id];if(!/^\d+-\d+-\d+$/.test(id)||!x||typeof x!='object')continue;const y=k=='done'?{d:/^\d{4}-\d\d-\d\d$/.test(x.d)?x.d:0,t:+x.t||0}:{t:+x.t||0,...Object.fromEntries(['q','a','b','c'].filter(z=>typeof x[z]=='string').map(z=>[z,x[z]]))};
+      if(!S[k][id]||y.t>S[k][id].t){S[k][id]=y}did++}}if(+c.book)S.book=+c.book;break}
+  if(!g.length&&!did)return msg('공부 자료나 기록을 찾지 못했습니다');
+  if(g.length){msg('자료를 넣는 중입니다');const put=[],ver=Date.now().toString(36);
+    for(const [n,a] of g){const all=order(a);put.push(['packs/'+n+'__'+ver+'_0',{j:JSON.stringify(all)}],['packs/'+n,{kind:'book',name:BOOKS[n-1],ver,chunks:1,when:ymd(),index:JSON.stringify(all.map(x=>[x.id,x.r,x.t]))}])}
+    const old=Object.entries(packs).filter(([n])=>g.some(x=>x[0]==n));
+    try{await db.bulk(put)}catch{return msg('저장하지 못했습니다. 휴대폰의 남은 공간을 확인해 주십시오')}
+    for(const [n,p] of old)for(let i=0;i<p.chunks;i++)await db.doc('packs/'+n+'__'+p.ver+'_'+i).delete().catch(()=>{})}
+  keep();navigator.storage?.persist?.().catch(()=>{});show('home');msg(g.length?`${g.reduce((s,x)=>s+x[1].length,0)}편을 넣었습니다`:'기록을 이어 놓았습니다')}
+
+/* ── 업데이트 ── */
+let U=null,busy=false;
+function upd(){
+  const ed=Object.keys(edits).filter(find);
+  $('ud').innerHTML=`<p>지금 들어 있는 책은 ${books().length}권, ${books().reduce((a,b)=>a+b.L.length,0)}편입니다.</p>
+  ${own?`<div class="up"><h3>새 원고 올리기</h3><p>새벽설교 원고 파일(.docx)이나 책별 묶음(.zip)을 고르십시오. 이미 있는 책이면 같은 본문만 새 원고로 바뀌고, 없는 책이면 새로 생깁니다. PPT는 저절로 빠집니다.</p><input type="file" id="fl" multiple accept=".zip,.docx"><label class="btn" for="fl">원고 고르기</label><div id="ur"></div></div>`:`<p class="mut" id="ro">${db?'원고를 올리고 고치는 일은 앱 주인만 할 수 있습니다. 새 자료가 올라오면 여기에도 바로 나타납니다.':''}</p>`}
+  <div class="sec"><h3>들어 있는 책</h3>${books().map(b=>`<div class="nt"><b>${E(b.name)}</b> <span class="mut">${b.L.length}편, ${Math.ceil(b.L.length/5)}주</span>${b.pack?`<p class="mut">${E(b.pack.when)}에 올린 자료</p>${own?`<p><button class="chip" data-rb="${b.n}">${BASE.some(x=>x.n==b.n)?'':'이 책 빼기'}</button></p>`:''}`:''}</div>`).join('')}</div>
+  ${ed.length?`<div class="sec"><h3>앱에서 고친 편</h3>${ed.map(i=>{const f=find(i);return `<button class="nt" data-o="${E(i)}"><b>${E(f.b.name+' '+f.l[1])}</b><p>${E(f.l[2])}</p></button>`}).join('')}</div>`:''}
+  ${own?`<div class="sec"><h3>글 고치기</h3><p>한 편의 글만 고치실 때는 그 편을 열어 묵상 화면 맨 아래 「이 편 글 고치기」를 누르십시오.</p><p class="mut">개역개정 본문이 들어 있습니다. 자료 파일을 다른 분께 보내거나 인터넷에 올리지 마십시오.</p></div>`:''}`;
+  $('ud').insertAdjacentHTML('beforeend','<div class="sec"><h3>다른 기기에서 쓰기</h3><button class="btn g" data-go="ins">설치와 기록 옮기기</button></div>');
+  if(U)rep()}
+const zipName=b=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{try{return new TextDecoder('euc-kr').decode(b)}catch{return ''}}};
+const lib=()=>window.JSZip?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='jszip.min.js';s.onload=ok;s.onerror=()=>no(Error('읽기 도구를 받지 못했습니다. 인터넷 연결을 확인해 주십시오'));document.head.append(s)});
+async function readFiles(files){
+  busy=true;U={items:[],bad:[],say:'파일을 여는 중입니다.'};rep();
+  try{await lib();const docs=[];
+    for(const f of files){if(/\.zip$/i.test(f.name)){const z=await JSZip.loadAsync(f,{decodeFileName:zipName});z.forEach((p,o)=>{if(!o.dir&&/\.docx$/i.test(p)&&!/(^|\/)(~\$|\.)|__MACOSX/.test(p))docs.push([p.split('/').pop(),()=>o.async('uint8array')])})}else docs.push([f.name,()=>f.arrayBuffer()])}
+    let n=0;for(const [name,get] of docs){try{const z=await JSZip.loadAsync(await get()),x=z.file('word/document.xml');if(!x)throw Error('워드 원고가 아닙니다');U.items.push(toLesson(parseSermon(await x.async('string'))))}catch(e){U.bad.push([name,/[가-힣]/.test(e.message)?e.message:'열 수 없는 파일입니다'])}
+      if(++n%10==0){U.say=`${docs.length}편 가운데 ${n}편을 읽었습니다.`;rep();await new Promise(r=>setTimeout(r))}}
+    if(!docs.length)U.bad.push(['','고르신 파일 안에 워드 원고(.docx)가 없습니다']);
+    const m=new Map;U.items.forEach(x=>m.set(x.id,x));U.items=[...m.values()]}
+  catch(e){U.bad.push(['',/[가-힣]/.test(e.message)?e.message:'파일을 열지 못했습니다'])}
+  U.say='';busy=false;rep()}
+function rep(){const r=$('ur');if(!r||!U)return;const g={};U.items.forEach(x=>(g[x.id.split('-')[0]]??=[]).push(x));const gap=U.items.filter(x=>x.gap?.length);
+  r.innerHTML=(U.say?`<p style="margin-top:14px">${E(U.say)}</p>`:'')+(busy||!U.items.length&&!U.bad.length?'':`<div style="margin-top:16px">${Object.entries(g).map(([n,a])=>`<p><b>${E(BOOKS[n-1])} ${a.length}편</b>을 읽었습니다.</p>`).join('')}
+  ${gap.length?`<p>절 번호가 비어 있는 원고가 있습니다. 성경에 없는 절인지 확인해 주십시오.</p><ul>${gap.slice(0,20).map(x=>`<li>${E(BOOKS[x.id.split('-')[0]-1])} ${E(x.gap.join(', '))}</li>`).join('')}</ul>`:''}
+  ${U.bad.length?`<p>읽지 못한 파일 ${U.bad.length}개</p><ul>${U.bad.slice(0,12).map(b=>`<li>${E(b.filter(Boolean).join(': '))}</li>`).join('')}</ul>`:''}
+  ${U.items.length?`<button class="btn" id="put">앱에 넣기</button>`:''}</div>`)}
+const span=x=>{const [,c,v]=x.id.split('-').map(Number);return [c*1000+v,x.e[0]*1000+x.e[1]]};
+const order=a=>{const byNo=[...a].sort((x,y)=>x.no-y.no),nos=new Set(a.map(x=>x.no));let inv=0;for(let i=1;i<byNo.length;i++)if(span(byNo[i])[0]<span(byNo[i-1])[0])inv++;return nos.size==a.length&&!nos.has(0)&&inv<=1?byNo:[...a].sort((x,y)=>span(x)[0]-span(y)[0])};
+async function put(){
+  if(!db||busy)return;busy=true;$('put').disabled=true;$('put').textContent='넣는 중입니다';
+  try{const g={};U.items.forEach(x=>(g[x.id.split('-')[0]]??=[]).push(x));let first;
+    for(const n in g){const nw=g[n].map(({gap,...x})=>x),old=LIB[n]?await loadBook(n):[];
+      const left=old.filter(o=>{const [a,b]=span(o);return !nw.some(x=>{const [c,d]=span(x);return a<=d&&c<=b})});
+      const all=order([...left,...nw]),ch=[];let cur=[],len=0;const te=new TextEncoder;
+      for(const x of all){const s=te.encode(JSON.stringify(JSON.stringify(x))).length;if(len+s>180000){ch.push(cur);cur=[];len=0}cur.push(x);len+=s}ch.push(cur);
+      const ver=Date.now().toString(36),pv=packs[n];
+      for(let i=0;i<ch.length;i++)await db.doc('packs/'+n+'__'+ver+'_'+i).set({j:JSON.stringify(ch[i])});
+      const meta={kind:'book',name:BOOKS[n-1],ver,chunks:ch.length,when:ymd(),index:JSON.stringify(all.map(x=>[x.id,x.r,x.t]))};
+      await db.doc('packs/'+n).set(meta);packs[n]=meta;
+      for(const x of nw)if(edits[x.id]){await db.doc('edits/'+x.id).delete();delete edits[x.id]}
+      if(pv)for(let i=0;i<pv.chunks;i++)await db.doc('packs/'+n+'__'+pv.ver+'_'+i).delete().catch(()=>{});
+      first??=BOOKS[n-1]}
+    const c=U.items.length;U=null;busy=false;rebuild();upd();msg(`${first} 등 ${c}편을 넣었습니다`)}
+  catch(e){busy=false;U.bad.push(['','저장하지 못했습니다. 잠시 뒤 다시 눌러 주십시오']);rep()}}
+
+/* ── 한 편 고치기 ── */
+const toTx=b=>b.map(x=>typeof x=='string'?x:`[${x.s}] ${x.q.join(' ')}`).join('\n\n');
+const frTx=t=>t.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^\[(.+?)\]\s*(.+)$/);return m?{s:m[1],q:[m[2]]}:s});
+function edit(){$('stp').innerHTML='';$('bd').innerHTML=`<h2>이 편 글 고치기</h2><p class="mut">성경 본문은 그대로 두고 글만 고칩니다. 문단은 줄을 바꾸어 나눕니다. 구약 인용은 [이사야 6장 9절]처럼 대괄호로 시작합니다.</p>
+  <label for="e-t">제목</label><input type="text" id="e-t" value="${E(L.t)}"><label for="e-l">작은 제목</label><input type="text" id="e-l" value="${E(L.l)}">
+  ${L.p.map((p,i)=>`<label for="e-${i}">${E(p.v||p.q?'풀이 · '+p.h:p.h)}</label><textarea id="e-${i}">${E(toTx(p.b))}</textarea>`).join('')}
+  <label for="e-q">이 날에만 묻는 질문 (비워 두셔도 됩니다)</label><textarea id="e-q">${E(L.ask)}</textarea>
+  <div class="nx"><button class="btn" id="sv">저장하기</button><p></p><button class="btn g" data-s="4">그만두기</button>${edits[L.id]?'<p></p><button class="btn g" id="rs">고치기 전 원고로 되돌리기</button>':''}</div>`;scrollTo(0,0)}
+async function save(){const x=JSON.parse(JSON.stringify(L));x.t=$('e-t').value.trim()||L.t;x.l=$('e-l').value.trim();x.p.forEach((p,i)=>p.b=frTx($('e-'+i).value));x.ask=$('e-q').value.trim();
+  $('sv').disabled=true;try{const o={t:x.t,j:JSON.stringify(x)};await db.doc('edits/'+x.id).set(o);edits[x.id]=o;rebuild();L=x;step=0;les();msg('고친 글을 저장했습니다')}catch{$('sv').disabled=false;msg('저장하지 못했습니다. 다시 눌러 주십시오')}}
+
+/* ── 듣기 ── */
+let sp=0;const stop=()=>{if(sp){sp=0;try{speechSynthesis.cancel()}catch{}$('tts').style.color=''}};
+function speak(){if(sp)return stop();if(!window.speechSynthesis)return msg('이 휴대폰에서는 듣기가 되지 않습니다');
+  const t=[...$('bd').querySelectorAll('h2,h3,p:not(.mut)')].filter(e=>!e.closest('.nx,.mem,#mm')).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup').forEach(s=>s.remove());return c.textContent.trim()}).filter(Boolean);
+  if(!t.length)return;const my=sp=Date.now();$('tts').style.color='var(--hot)';let i=0;const go=()=>{if(sp!=my)return;if(i>=t.length)return stop();const u=new SpeechSynthesisUtterance(t[i++]);u.lang='ko-KR';u.rate=.95;const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));if(v)u.voice=v;u.onend=go;u.onerror=()=>{if(sp==my){stop();msg('듣기를 시작하지 못했습니다')}};speechSynthesis.speak(u)};go()}
+
+const syncMain=()=>{S.t=Date.now();keep()},later={},syncNote=id=>{clearTimeout(later.n);later.n=setTimeout(keep,300)};addEventListener('pagehide',keep);
+const fail=()=>{loaded=lost=true;fresh()};
+/* ── 화면 ── */
+let view='home';const V={home,plan,log,upd,ins};
+function show(v){view=v;for(const k of ['home','les','plan','log','upd','ins'])$(k).hidden=k!=v;$('nav').hidden=v=='les';document.body.style.paddingBottom=v=='les'?'40px':'';document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(V[v]){stop();V[v]();scrollTo(0,0)}}
+const fresh=()=>{if(view=='upd'&&(busy||U))return;if(V[view])V[view]()};
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.v)show(d.v);else if(d.o)openLes(d.o,+d.at||0);else if(d.go)show(d.go);
+  else if(d.s){stop();step=+d.s;les()}
+  else if(d.b){S.book=+d.b;syncMain();show('home')}
+  else if(d.bk){S.book=+d.bk;syncMain();plan()}
+  else if(d.mem){mem=+d.mem;memo()}else if('m' in d)b.classList.toggle('o');
+  else if(d.rb){if(b.dataset.ok){b.disabled=true;const p=packs[d.rb];try{await db.doc('packs/'+d.rb).delete();for(let i=0;i<p.chunks;i++)await db.doc('packs/'+d.rb+'__'+p.ver+'_'+i).delete();delete packs[d.rb];rebuild();upd();msg('되돌렸습니다')}catch{b.disabled=false;msg('되돌리지 못했습니다')}}else{b.dataset.ok=1;b.textContent='한 번 더 누르면 됩니다'}}
+  else switch(b.id){
+    case 'bk':stop();show(find(L?.id||'')&&isDone(L.id)?'plan':'home');break;
+    case 'tts':speak();break;
+    case 'fz':S.fs=S.fs>=27?17:S.fs+2;keep();document.documentElement.style.setProperty('--fs',S.fs+'px');msg('글자 크기 '+((S.fs-15)/2)+' / 6');break;
+    case 'fin':S.done[L.id]={d:ymd(),t:Date.now()};S.book=+L.id.split('-')[0];syncMain();show('home');msg(weekDone().length>=5?'이번 주 공부를 다 마치셨습니다':'오늘 공부를 마치셨습니다');break;
+    case 'undo':S.done[L.id]={d:0,t:Date.now()};syncMain();les();break;
+    case 'cp':{const f=find(L.id),n=S.notes[L.id]||{},k=L.v[L.k],t=[`${f.b.name} ${L.r}`,L.t,'',`"${k[2]}" (${k[0]}:${k[3]||k[1]})`,...qs(L).filter(([x])=>(n[x]||'').trim()).flatMap(([x,q])=>['',q,n[x].trim()])].join('\n');try{await navigator.clipboard.writeText(t);msg('복사했습니다. 카톡방에 붙여 넣으십시오')}catch{msg('복사하지 못했습니다')}break}
+    case 'ed':edit();break;case 'sv':save();break;
+    case 'rs':b.disabled=true;try{await db.doc('edits/'+L.id).delete();delete edits[L.id];rebuild();openLes(L.id)}catch{b.disabled=false;msg('되돌리지 못했습니다')}break;
+    case 'bs':saveLog();break;case 'hr':here=true;home();break;case 'kk':location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);break;case 'iv':if(ask){const p=ask;ask=null;p.prompt();fresh()}break;
+    case 'put':put()}});
+document.addEventListener('input',e=>{const k=e.target.dataset?.n;if(k&&L){const n=S.notes[L.id]={...S.notes[L.id],[k]:e.target.value,t:Date.now()};syncNote(L.id,1200)}});
+document.addEventListener('change',e=>{if(e.target.id=='bf'&&e.target.files[0]){const f=e.target.files[0];openFile(f).finally(()=>{e.target.value=''})}
+  if(e.target.id=='fl'&&e.target.files.length&&!busy){const f=[...e.target.files];e.target.value='';readFiles(f)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keep()}else if(view=='home')home()});
+const wide=matchMedia('(min-width:560px)'),fit=()=>document.querySelector('#sky svg').setAttribute('preserveAspectRatio','xMidYMax '+(wide.matches?'meet':'slice'));wide.onchange=fit;fit();
+show('home');
+db.collection('packs').where('kind','==','book').onSnapshot(s=>{packs={};s.docs.forEach(d=>packs[d.id]={...d.data()});rebuild();loaded=true;fresh()},fail);
+db.collection('edits').onSnapshot(s=>{edits={};s.docs.forEach(d=>edits[d.id]={...d.data()});rebuild();fresh()},()=>{});
+}

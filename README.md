@@ -34,3 +34,7 @@
 ## 말씀 샤우팅 안드로이드 설치 파일
 `shouting-android` 폴더는 안드로이드 앱(apk)을 받는 페이지입니다. 주소: https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/shouting-android/
 QR로 나눈 주소이니 `shouting`, `shouting-android` 폴더를 옮기거나 이름을 바꾸지 마십시오. 새 판은 같은 파일 이름(`malsseum-shouting.apk`)으로 바꿔 올립니다. **서명 열쇠(jks)와 개발자보관용 묶음은 여기에 올리지 마십시오.**
+
+## 성경 묵상 공부 앱 (아이폰·안드로이드 공용 웹앱)
+`mukso` 폴더는 하루 한 편씩 성경을 공부하는 웹앱입니다. 주소: https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/mukso/
+성경 본문과 설교 원고는 들어 있지 않습니다. 쓰는 사람이 자료 파일을 처음 한 번 골라 넣고, 자료와 기록은 그 기기 안에만 저장됩니다. **자료 파일(`성경묵상공부_자료.json`)과 개역개정 본문은 여기에 올리지 마십시오.** QR로 나눈 주소이니 폴더를 옮기거나 이름을 바꾸지 마십시오. 파일을 고치면 `sw.js` 첫 줄의 판 이름(`mukso-…`)도 바꿔야 설치한 기기에 반영됩니다.
