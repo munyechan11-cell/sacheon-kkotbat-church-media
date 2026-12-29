@@ -20,6 +20,6 @@ const clean=x=>{const m=/^(\d+)-(\d+)-(\d+)$/.exec(x.id);if(!m||m[1]<1||m[1]>66|
 window.pickLessons=o=>{const g={};(function go(x,d){if(d>9||x==null)return;if(str(x)){if(x.length>200&&/^\s*[\[{]/.test(x)){try{go(JSON.parse(x),d+1)}catch{}}return}
   if(typeof x!='object')return;if(!Array.isArray(x)&&str(x.id)&&Array.isArray(x.v)&&Array.isArray(x.p)){const c=clean(x);if(c)(g[c.id.split('-')[0]]??=new Map).set(c.id,c);return}
   for(const y of Array.isArray(x)?x:Object.values(x))go(y,d+1)})(o,0);return Object.entries(g).map(([n,m])=>[n,[...m.values()]])};
-if(!(/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}
+if(!(/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1||/Macintosh/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|Firefox/.test(navigator.userAgent))){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

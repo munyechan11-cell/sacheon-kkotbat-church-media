@@ -92,9 +92,15 @@ function log(){const D=Object.entries(S.done).filter(([,x])=>x.d),N=Object.entri
 
 /* ── 설치 ── */
 const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||/Macintosh/.test(UA)&&navigator.maxTouchPoints>1,AND=/Android/.test(UA),KAKAO=/KAKAOTALK/i.test(UA),APPED=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-let ask=null,here=false;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(view=='home'&&!books().length||view=='ins')fresh()});addEventListener('appinstalled',()=>{ask=null;msg('홈 화면에 넣었습니다')});
+const MAC=!IOS&&/Macintosh/.test(UA),SAF=MAC&&/Safari/.test(UA)&&!/Chrome|Chromium|Edg|Firefox/.test(UA),DEV=IOS?'ios':AND?'and':MAC?'mac':'win';
+let ask=null,here=false;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(view=='home'&&!books().length||view=='ins')fresh()});addEventListener('appinstalled',()=>{ask=null;msg(IOS||AND?'홈 화면에 넣었습니다':'이 컴퓨터에 설치했습니다')});
 const pickBtn=(t='자료 파일 고르기',g='')=>`<input type="file" id="bf"><label class="btn ${g}" for="bf">${t}</label>`;
-const HOW={ios:`<ol><li>사파리 아래쪽(또는 주소창 옆 점 세 개)의 <b>공유</b> 단추를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li><li>이 창을 닫고 홈 화면의 <b>묵상 공부</b>를 엽니다.</li></ol>`,and:`<ol><li>크롬 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>설치</b>를 누릅니다.</li></ol>`};
+const HOW={ios:`<ol><li>사파리 아래쪽(또는 주소창 옆 점 세 개)의 <b>공유</b> 단추를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li><li>이 창을 닫고 홈 화면의 <b>묵상 공부</b>를 엽니다.</li></ol>`,and:`<ol><li>크롬 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>설치</b>를 누릅니다.</li></ol>`,
+  win:`<ol><li>크롬이나 엣지에서 엽니다.</li><li>주소창 오른쪽 끝의 <b>설치</b> 단추를 누릅니다.</li><li>시작 메뉴에서 <b>묵상 공부</b>를 엽니다.</li></ol>`,
+  mac:`<ol><li>크롬이면 주소창 오른쪽 끝의 <b>설치</b> 단추를 누릅니다.</li><li>사파리면 위쪽 메뉴의 <b>파일 > Dock에 추가</b>를 누릅니다.</li><li>Dock이나 응용 프로그램에서 <b>묵상 공부</b>를 엽니다.</li></ol>`},NAMES={ios:'아이폰',and:'안드로이드폰',win:'윈도우',mac:'맥'};
+/* 다른 기기에서 그대로 열리는 주소. 개역개정 열쇠는 이 기기에 저장된 것만 쓰고, 이 파일에는 적지 않는다 */
+const myUrl=()=>location.origin+location.pathname+(S.k?'#k='+S.k:'');
+const qrSvg=t=>{const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;return `<svg viewBox="-4 -4 ${n+8} ${n+8}" role="img" aria-label="다른 기기에서 여는 QR 코드" shape-rendering="crispEdges" style="display:block;width:100%;max-width:260px;background:#fff;border-radius:14px"><path fill="#000" d="${d}"/></svg>`};
 let getting=false,why='';
 const keyOf=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16);
 /* 잠긴 자료(data.bin)를 받아 열쇠로 연다. 앞 16바이트 소금, 12바이트 초깃값, 나머지 AES-GCM */
@@ -124,8 +130,11 @@ function empty(){
   else h=`<h2>말씀을 받지 못했습니다</h2><p>인터넷 연결을 확인하신 뒤 다시 눌러 주십시오.</p><button class="btn" id="re">다시 받기</button>${AND&&!APPED?`<div class="sec"><h3>홈 화면에 두기</h3>${ask?'<button class="btn g" id="iv">홈 화면에 설치하기</button>':HOW.and}</div>`:''}<p class="mut sec">자료와 묵상은 이 기기 안에만 저장되고 밖으로 나가지 않습니다.</p>`;
   $('td').innerHTML=h}
 function ins(){$('in').innerHTML=`<p>이 앱은 로그인 없이 씁니다. 진도와 묵상은 이 기기 안에만 저장됩니다.</p>
-  ${APPED?'':`<div class="up"><h3>홈 화면에 두기</h3>${IOS?HOW.ios+'<p class="mut">아이폰은 이 창과 홈 화면 앱의 기록이 따로입니다. 아래에서 기록을 저장해 홈 화면 앱에 넣으십시오.</p>':ask?'<button class="btn" id="iv">이 기기에 설치하기</button>':AND?HOW.and:'<p>컴퓨터에서는 크롬 주소창 오른쪽의 설치 단추를 누르십시오. 맥의 사파리는 파일 메뉴의 「Dock에 추가」입니다.</p>'}</div>`}
-  <div class="up"><h3>기록 저장하고 옮기기</h3><p>휴대폰을 바꾸거나 앱을 지우시기 전에 꼭 저장해 두십시오. 다른 기기에서는 저장한 파일을 넣으시면 이어집니다.</p><button class="btn" id="bs">기록 파일로 저장하기</button><p></p>${pickBtn('기록이나 자료 파일 넣기','g')}</div>`}
+  ${APPED?'':`<div class="up"><h3>이 ${NAMES[DEV]}에 설치하기</h3>${ask?'<p>누르면 바로 설치됩니다.</p><button class="btn" id="iv">설치하기</button>':HOW[DEV]}${IOS||SAF?`<p class="mut">이 창의 기록은 설치한 앱으로 저절로 옮겨지지 않습니다. 이미 공부하셨으면 아래에서 기록을 저장해 설치한 앱에 넣으십시오.</p>`:''}</div>`}
+  <div class="up"><h3>다른 기기에도 설치하기</h3><p>아이폰, 안드로이드폰, 맥, 윈도우 모두 같은 주소로 엽니다. 휴대폰은 카메라로 비추고, 컴퓨터는 주소를 복사해 여십시오.</p>${qrSvg(myUrl())}<p></p><button class="btn g" id="cu">앱 주소 복사하기</button>
+  ${S.k?'<p class="mut">이 주소로 열면 개역개정이 나옵니다. 저작권이 있으니 여러 사람에게 나누지 마십시오.</p>':''}
+  ${Object.keys(NAMES).filter(k=>k!=DEV||APPED).map(k=>`<details><summary><b style="width:auto">${NAMES[k]}에서 설치하는 법</b></summary>${HOW[k]}</details>`).join('')}</div>
+  <div class="up"><h3>기록 저장하고 옮기기</h3><p>기기를 바꾸거나 앱을 지우시기 전에 꼭 저장해 두십시오. 다른 기기에서는 저장한 파일을 넣으시면 이어집니다.</p><button class="btn" id="bs">기록 파일로 저장하기</button><p></p>${pickBtn('기록이나 자료 파일 넣기','g')}</div>`}
 async function saveLog(){const t=JSON.stringify({app:'dawnstudy',done:S.done,notes:S.notes,book:S.book}),n='성경묵상공부_기록_'+ymd()+'.json',f=new File([t],n,{type:'application/json'});
   if((IOS||AND)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name=='AbortError')return}}
   const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=n;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),9000);msg('기록을 저장했습니다')}
@@ -224,7 +233,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     case 'cp':{const f=find(L.id),n=S.notes[L.id]||{},k=L.v[L.k],t=[`${f.b.name} ${L.r}`,L.t,'',`"${k[2]}" (${k[0]}:${k[3]||k[1]})`,...qs(L).filter(([x])=>(n[x]||'').trim()).flatMap(([x,q])=>['',q,n[x].trim()])].join('\n');try{await navigator.clipboard.writeText(t);msg('복사했습니다. 카톡방에 붙여 넣으십시오')}catch{msg('복사하지 못했습니다')}break}
     case 'ed':edit();break;case 'sv':save();break;
     case 'rs':b.disabled=true;try{await db.doc('edits/'+L.id).delete();delete edits[L.id];rebuild();openLes(L.id)}catch{b.disabled=false;msg('되돌리지 못했습니다')}break;
-    case 'bs':saveLog();break;case 'hr':here=true;home();begin();break;case 're':get(S.k);break;
+    case 'iv':if(ask){const a=ask;ask=null;try{await a.prompt();await a.userChoice}catch{}ins()}break;case 'kk':location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);break;case 'bs':saveLog();break;case 'cu':try{await navigator.clipboard.writeText(myUrl());msg('앱 주소를 복사했습니다')}catch{msg('복사하지 못했습니다')}break;case 'hr':here=true;home();begin();break;case 're':get(S.k);break;
     case 'put':put()}});
 document.addEventListener('input',e=>{const k=e.target.dataset?.n;if(k&&L){const n=S.notes[L.id]={...S.notes[L.id],[k]:e.target.value,t:Date.now()};syncNote(L.id,1200)}});
 document.addEventListener('change',e=>{if(e.target.id=='bf'&&e.target.files[0]){const f=e.target.files[0];openFile(f).finally(()=>{e.target.value=''})}

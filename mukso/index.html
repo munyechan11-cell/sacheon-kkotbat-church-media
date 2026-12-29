@@ -83,7 +83,7 @@ details{border-bottom:1px solid var(--line)}summary{list-style:none;display:flex
 .nt{border-bottom:1px solid var(--line);padding:14px 0;width:100%;text-align:left;display:block}.nt p{margin:4px 0 0;white-space:pre-wrap}
 .big{display:grid;grid-template-columns:repeat(3,1fr);margin:4px 0 8px}.big b{display:block;font:700 40px/1.1 Hahmlet,serif}.big span{font-size:15px;color:var(--sub)}
 #msg{position:fixed;left:50%;translate:-50%;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;max-width:88vw;width:max-content;z-index:9;font-weight:500}
-.up{background:var(--soft);border-radius:18px;padding:20px;margin:14px 0}.up h3{font-size:20px}.up p{margin:6px 0 12px}ul{padding-left:1.2em;margin:8px 0}
+.up .btn.g{background:var(--bg)}.up{background:var(--soft);border-radius:18px;padding:20px;margin:14px 0}.up h3{font-size:20px}.up p{margin:6px 0 12px}ul{padding-left:1.2em;margin:8px 0}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=file]:focus-visible+label{outline:3px solid var(--hot)}label.btn{margin:0;cursor:pointer}
 </style>
 <main id="plan" hidden><div class="w top"><h1>공부 순서</h1><div id="bks"></div><p class="mut" id="bi"></p><div id="wks"></div></div></main>
@@ -99,5 +99,5 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=fil
 <button data-v="log"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM13 8l3 3"/></svg>묵상</button>
 <button data-v="upd"><svg viewBox="0 0 24 24"><path d="M12 16V5M7.500 9.500L12 5l4.500 4.500M4 19h16"/></svg>업데이트</button></div></nav>
 <div id="msg" role="status" hidden></div>
-<script src="solo.js"></script><script src="parse.js"></script><script src="tts.js"></script><script src="app.js"></script>
+<script src="solo.js"></script><script src="parse.js"></script><script src="qrcode.js"></script><script src="tts.js"></script><script src="app.js"></script>
 </body></html>
