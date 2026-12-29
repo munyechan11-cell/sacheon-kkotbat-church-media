@@ -38,3 +38,7 @@ QR로 나눈 주소이니 `shouting`, `shouting-android` 폴더를 옮기거나 
 ## 성경 묵상 공부 앱 (아이폰·안드로이드 공용 웹앱)
 `mukso` 폴더는 하루 한 편씩 성경을 공부하는 웹앱입니다. 주소: https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/mukso/
 설교 원고는 누구나 볼 수 있습니다. 주소만으로 열면 개역한글(`open.zip`)이 나오고, 열쇠가 든 QR로 열면 개역개정(`data.bin`, 잠긴 파일)이 나옵니다. **QR의 열쇠, QR 그림, 잠그지 않은 개역개정 자료 파일은 여기에 올리지 마십시오.** 기록은 쓰는 사람의 기기 안에만 저장됩니다. 폴더를 옮기거나 이름을 바꾸지 마십시오. 파일을 고치면 `sw.js` 첫 줄의 판 이름(`mukso-…`)도 바꿔야 설치한 기기에 반영됩니다.
+
+## 생명의 삶 앱 세 가지 (아이폰용 웹앱)
+`life` 폴더에는 `adult`(생명의 삶 점검), `teen`(청소년), `kids`(어린이) 웹앱이 있습니다. 주소: https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/life/adult/ (끝의 `adult`를 `teen`, `kids`로)
+내용은 잠긴 파일(`data.bin`)이라 열쇠가 든 QR로만 열립니다. **QR의 열쇠, QR 그림, 잠그지 않은 파일은 여기에 올리지 마십시오.** 기록은 쓰는 사람의 기기 안에만 저장됩니다. 폴더를 옮기거나 이름을 바꾸지 마십시오.
