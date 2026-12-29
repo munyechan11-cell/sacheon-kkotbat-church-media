@@ -1,6 +1,18 @@
 {
   "items": [
     {
+      "file": "scenes/2027-01-03-bulletin-1.png",
+      "title": "1월 3일 신년감사예배 주보 1면",
+      "date": "2027-01-03",
+      "fit": "contain"
+    },
+    {
+      "file": "scenes/2027-01-03-bulletin-2.png",
+      "title": "1월 3일 신년감사예배 주보 2면",
+      "date": "2027-01-03",
+      "fit": "contain"
+    },
+    {
       "file": "scenes/2026-12-25-xmas-1.jpg",
       "title": "12월 25일 성탄 감사예배 · 다음 세대 성탄 선물",
       "date": "2026-12-25",
