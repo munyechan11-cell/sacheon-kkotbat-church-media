@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>성경 각 권 공부</title>
+<meta name="description" content="성경 66권을 한 주에 한 권씩 공부하는 앱. 바이블프로젝트 영상을 보고, 말씀을 읽고, 예수님을 만나고, 삶으로 옮깁니다.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1D4A78">
+<meta property="og:title" content="성경 각 권 공부">
+<meta property="og:description" content="하루에 한 땀, 다섯 땀이면 성경 한 권">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="g700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="wait">책장을 여는 중입니다</div>
+<main id="v" tabindex="-1"></main>
+<nav id="nav" aria-label="메뉴" hidden>
+<a href="#home" data-t="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.2 5l3.6-.8 2.6 15-3.7.8z"/></svg>책장</a>
+<a href="#videos" data-t="videos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM10 9v6l5-3z" fill-rule="evenodd"/></svg>영상</a>
+<a href="#my" data-t="my"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v14H5zM8 9h9v2H8zM8 13h9v2H8zM8 17h6v1.6H8z" fill-rule="evenodd"/></svg>내 기록</a>
+</nav>
+<div id="msg" role="status" aria-live="polite"></div>
+<noscript>이 앱은 자바스크립트를 켜야 열립니다.</noscript>
+<script src="tts.js"></script><script src="qrcode.js"></script><script src="app.js"></script>
+</body>
+</html>

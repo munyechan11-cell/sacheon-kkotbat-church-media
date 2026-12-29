@@ -1,0 +1,124 @@
+/* 성경 각 권 공부 — 기록은 이 기기 안(localStorage)에만 남고 밖으로 보내지 않는다 */
+{
+"use strict";
+const $=i=>document.getElementById(i),V=$('v'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='bible66',UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||/Macintosh/.test(UA)&&navigator.maxTouchPoints>1,AND=/Android/.test(UA),KAKAO=/KAKAOTALK/i.test(UA),APPED=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const HOME=location.href.replace(/[#?].*$/,'').replace(/index\.html$/,'');
+const DAY=['첫째 날','둘째 날','셋째 날','넷째 날','다섯째 날'],DO=['영상으로 먼저 보기','한눈에 보기','말씀 읽기','예수님 만나기','살고 나누기'],CNT=['','한','두','세','네','다섯'];
+const SUB=[b=>b.v.map(v=>D.v[v][2]).join(', ')+' 영상과 책의 배경',b=>'이야기의 흐름과 '+b.st.length+'부분 구조',b=>'중요한 본문 세 곳을 소리 내어 읽기',b=>b.j.t,()=>'외울 말씀, 나눔, 실천, 퀴즈'];
+let D,S={d:{},m:{},q:{},c:{},z:0},sewn=0,ask=null;
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+let warned=false;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{if(!warned){warned=true;msg('이 창에서는 기록이 저장되지 않습니다')}}};
+let mt;const msg=t=>{$('msg').textContent=t;$('msg').classList.add('on');clearTimeout(mt);mt=setTimeout(()=>$('msg').classList.remove('on'),2800)};
+const size=()=>document.documentElement.style.setProperty('--z',[1,1.15,1.32][S.z]||1);size();
+const done=(n,k)=>!!((S.d[n]||0)>>k&1),cnt=n=>[0,1,2,3,4].filter(k=>done(n,k)).length,next=n=>[0,1,2,3,4].findIndex(k=>!done(n,k)),B=n=>D.b[n-1];
+const nm=b=>b.name,rt=r=>`${B(r[0]).name} ${r[1]}${r[0]==19?'편':'장'} ${r[2]}${r[3]>r[2]?'-'+r[3]:''}절`;
+/* 본문: 책마다 파일 하나, 한 번 읽은 책은 기억 */
+const TX={},text=n=>TX[n]??=fetch(`t/${String(n).padStart(2,'0')}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete TX[n];throw e});
+const vs=(t,r,f)=>{let h='';for(let i=r[2];i<=r[3];i++){const x=t[r[1]-1][i-1];if(x)h+=`<p${f&&i>=f[2]&&i<=f[3]?' class="hi"':''}><sup>${i}</sup>${esc(x)}</p>`}return h};
+const fill=()=>V.querySelectorAll('[data-r]').forEach(async e=>{const r=JSON.parse(e.dataset.r),f=e.dataset.f&&JSON.parse(e.dataset.f);try{e.innerHTML=vs(await text(r[0]),r,f);if(e.dataset.h)hideOn(e)}catch{e.innerHTML='<p>본문을 불러오지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.</p>'}});
+const cover=(b,x='')=>{const L=[8,26,44,62,80],n=b.name.length;return `<span class="cv g${b.g} ${cnt(b.n)==5?'ok':''} ${x}"><span class="lb${n>6?' x':''}">${esc(b.name)}</span><svg viewBox="0 0 15 100" preserveAspectRatio="none" aria-hidden="true">${L.map((y,i)=>`${done(b.n,i)?`<line x1="7" y1="${y+2}" x2="15" y2="${y+2}" vector-effect="non-scaling-stroke"/><line x1="7" y1="${y+2}" x2="7" y2="${y+20}" vector-effect="non-scaling-stroke"/>`:''}<ellipse cx="7" cy="${y+2}" rx="1.7" ry="1" fill="${done(b.n,i)?'none':'#0007'}"/>`).join('')}</svg></span>`};
+const sew=(n,k=-1)=>`<div class="sew" role="img" aria-label="다섯 땀 가운데 ${cnt(n)}땀">${[0,1,2,3,4].map(i=>`<b class="${done(n,i)?'on':''}${i==k?' new':''}"><i></i></b>`).join('')}</div>`;
+/* 영상 */
+const vid=(i,big)=>{const [id,t,l]=D.v[i];return `<div class="vd" data-v="${i}"><button class="vp" type="button" data-play="${i}" aria-label="${esc(t)} 영상 재생, ${l}" style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)"></button><div class="c"><b>${esc(t)}</b><a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">유튜브에서 보기</a></div></div>`};
+const vli=a=>`<ul class="vl">${a.map(i=>`<li><button type="button" data-open="${i}"><span>${esc(D.v[i][1])}</span><small>${D.v[i][2]}</small></button></li>`).join('')}</ul>`;
+const play=(e,i)=>{Reader.stop();if(!navigator.onLine)return msg('영상은 인터넷이 되는 곳에서 볼 수 있습니다');const f=document.createElement('iframe');f.src=`https://www.youtube-nocookie.com/embed/${D.v[i][0]}?autoplay=1&playsinline=1&rel=0&hl=ko`;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.title=D.v[i][1];e.replaceWith(f)};
+/* 화면 */
+const kakao=()=>KAKAO?`<div class="kk"><div class="wide">카카오톡 안에서는 홈 화면에 둘 수 없고 기록도 따로 남습니다.<br><button class="btn" type="button" data-ext>휴대폰 인터넷으로 열기</button></div></div>`:'';
+function home(){
+  const c=S.cur||1,b=B(c),k=next(c),n=D.b.filter(x=>cnt(x.n)==5).length;document.body.className='wall';
+  const go=k<0?(c<66?`<a class="btn" href="#b${c+1}">다음 책 ${esc(B(c+1).name)} 펴기</a>`:`<a class="btn" href="#b1">창세기부터 다시 펴기</a>`):`<a class="btn" href="#b${c}-${k+1}">${DAY[k]} ${cnt(c)?'이어서 하기':'시작하기'}</a>`;
+  V.innerHTML=kakao()+`<header class="top"><div class="wide"><h1>성경 각 권 공부</h1><p class="sub">하루에 한 땀, 다섯 땀이면 책 한 권이 묶입니다.</p><div class="now"><a href="#b${c}" aria-label="${esc(b.name)} 펴기">${cover(b)}</a><div><div class="s nm">${esc(b.name)}</div><p>${k<0?'다섯 땀을 모두 꿰맸습니다.':esc(b.one)}</p>${go}</div></div></div></header>
+  <div class="jump"><div class="wide"><a href="#home" data-to="g0">구약</a><a href="#home" data-to="g5">신약</a><span>묶은 책 ${n}권 / 66권</span></div></div>
+  <div class="wide">${D.g.map((g,i)=>`<section class="sh" id="g${i}"><h2>${g[0]}<small>${g[2]-g[1]+1}권</small></h2><div class="row">${D.b.slice(g[1]-1,g[2]).map(x=>`<a href="#b${x.n}" aria-label="${esc(x.name)}, 다섯 땀 가운데 ${cnt(x.n)}땀">${cover(x)}</a>`).join('')}</div></section>`).join('')}
+  <p class="src">사천꽃밭교회. 영상은 바이블프로젝트 한국어 유튜브로 연결됩니다.</p></div>`}
+const bar=(b,back,lab,tts)=>`<div class="bar"><a href="${back}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${esc(lab)}</a><i></i>${tts?`<button type="button" id="tts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 8.5a5 5 0 010 7"/></svg><span>듣기</span></button>`:''}<button type="button" data-size aria-label="글자 크기 바꾸기">가<b style="font-size:1.3em">가</b></button></div>`;
+function book(n){
+  const b=B(n),k=next(n);document.body.className='b'+b.g;S.cur=n;save();
+  V.innerHTML=kakao()+`<header class="hd"><div class="in">${bar(b,'#home','책장')}<h1>${esc(b.name)}</h1><p class="o">${esc(b.one)}</p><p class="m">${n<40?'구약':'신약'} ${esc(D.g[b.g][0])} / ${b.ch}${n==19?'편':'장'} / 66권 중 ${n}번째</p>${sew(n)}</div></header>
+  <div class="in"><ol class="days">${DO.map((t,i)=>`<li><a href="#b${n}-${i+1}" class="${done(n,i)?'on':i==k?'nx':''}"><span class="n">${i+1}</span><span><b>${DAY[i]}, ${t}</b><small>${esc(SUB[i](b))}</small></span><em>${done(n,i)?'마침':i==k?'펴기':''}</em></a></li>`).join('')}</ol>
+  <section class="p"><h2>모임에서 함께 나눌 질문</h2><ol class="stp">${b.ask.map(a=>`<li>${esc(a)}</li>`).join('')}</ol></section>
+  <section class="p"><h2>처음부터 끝까지 읽기</h2><p class="mut" style="margin-bottom:12px">${n==19?'편':'장'}을 누르면 본문(개역한글)이 열립니다.</p><div class="chs">${Array.from({length:b.ch},(_,i)=>`<a href="#b${n}-c${i+1}">${i+1}</a>`).join('')}</div></section>
+  ${b.rv.length?`<section class="p"><h2>더 깊이 보는 영상</h2>${vli(b.rv)}</section>`:''}
+  <section class="p"><div class="two">${n>1?`<a class="btn l" href="#b${n-1}">앞 책 ${esc(B(n-1).name)}</a>`:'<span></span>'}${n<66?`<a class="btn l" href="#b${n+1}">다음 책 ${esc(B(n+1).name)}</a>`:''}</div></section></div>`}
+const memo=(n,k,q,ph='')=>`<label class="t" for="m${k}">${esc(q)}</label><textarea id="m${k}" data-m="${n}-${k}" placeholder="${esc(ph)}">${esc(S.m[n+'-'+k]||'')}</textarea>`;
+const gae=r=>`<a class="gae" href="https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book=${B(r[0]).code}&chap=${r[1]}" target="_blank" rel="noopener">개역개정으로 보기</a>`;
+const box=(r,f,x='')=>`<div class="tx ${x}" data-r='${JSON.stringify(r)}'${f?` data-f='${JSON.stringify(f)}'`:''}><p>본문을 펴는 중입니다.</p></div>`;
+const STEP=[
+ b=>`<section class="p"><h2>${b.v.length>1?'영상 두 편을 봅니다':'영상을 봅니다'}</h2>${b.vn?`<p class="mut" style="margin:-6px 0 12px">${esc(b.vn)}</p>`:''}${b.v.map(v=>vid(v)).join('')}</section>
+ <section class="p"><h2>이 책은 어떻게 쓰였습니까</h2><dl class="w">${['누가','언제','누구에게','왜'].map((t,i)=>`<dt>${t}</dt><dd>${esc(b.w[i])}</dd>`).join('')}</dl></section>
+ <section class="p">${memo(b.n,'v','영상에서 새로 알게 된 것 한 가지','모임에서 이야기할 한 줄을 적어 두십시오')}</section>`,
+ b=>{const m=Math.max(...b.st.map(s=>s[1]-s[0]+1));return `<section class="p"><h2>이야기의 흐름</h2>${b.sum.split(/(?<=다\.) /).map(x=>`<p style="margin-bottom:.5em">${esc(x)}</p>`).join('')}</section>
+ <section class="p"><h2>책의 구조</h2><p class="mut" style="margin:-6px 0 14px">막대가 길수록 분량이 많습니다. 누르면 그 부분의 본문이 열립니다.</p><ol class="st">${b.st.map(s=>`<li><a href="#b${b.n}-c${b.vs?1:s[0]}"><b>${esc(s[2])}<small>${s[0]}${s[1]>s[0]?'-'+s[1]:''}${b.vs?'절':b.n==19?'편':'장'}</small></b><i style="width:${((s[1]-s[0]+1)/m*100).toFixed(1)}%"></i></a></li>`).join('')}</ol></section>
+ <section class="p"><h2>기억할 낱말</h2><p class="ky">${b.key.map(k=>`<span>${esc(k)}</span>`).join('')}</p></section><section class="p"><h2>만나는 사람</h2><p>${esc(b.ppl)}</p></section>`},
+ b=>b.ps.map((p,i)=>`<section class="p"><h2>${esc(p.t)}</h2><a class="rf" style="text-decoration:none" href="#b${b.n}-c${p.r[1]}">${rt(p.r)}</a>${box(p.r,p.f)}${gae(p.r)}<details><summary>${esc(p.q)}<span>답 보기</span></summary><p>${esc(p.a)}</p></details></section>`).join('')+`<section class="p">${memo(b.n,'p','오늘 읽은 말씀에서 마음에 남은 구절과 까닭')}</section>`,
+ b=>`<section class="p"><h2 class="s" style="font-size:1.75em">${esc(b.j.t)}</h2>${b.j.b.split(/(?<=다\.) /).map(x=>`<p style="margin-top:.5em">${esc(x)}</p>`).join('')}</section><section class="p"><span class="rf">${rt(b.j.r)}</span>${box(b.j.r,null,'big')}${gae(b.j.r)}</section>
+ ${b.jv.length?`<section class="p"><h2>이 주제를 다룬 영상</h2>${b.jv.map(v=>vid(v)).join('')}</section>`:''}<section class="p">${memo(b.n,'j','오늘 만난 예수님께 드리는 한마디')}</section>`,
+ b=>`<section class="p"><h2>외울 말씀</h2><span class="rf">${rt(b.mem)}</span><div class="tx big" id="mem" data-h="1" data-r='${JSON.stringify(b.mem)}'><p>본문을 펴는 중입니다.</p></div>${gae(b.mem)}<button class="btn l f" type="button" data-hide>가리고 외우기</button></section>
+ <section class="p"><h2>나눌 질문</h2>${b.ask.map((a,i)=>memo(b.n,'a'+i,a)).join('')}</section>
+ <section class="p"><h2>이번 주에 해 볼 일</h2>${b.do.map((a,i)=>`<label class="ck"><input type="checkbox" data-c="${b.n}-${i}"${S.c[b.n+'-'+i]?' checked':''}><span>${esc(a)}</span></label>`).join('')}</section>
+ <section class="p"><h2>되짚는 퀴즈</h2>${b.q.map((q,i)=>quiz(b,i)).join('')}</section>
+ <section class="p"><h2 style="margin-bottom:14px">기도</h2><p class="pr">${esc(b.pray)}</p></section>
+ <section class="p"><button class="btn l f" type="button" data-share>모임 단톡방에 올릴 나눔글 복사하기</button></section>`];
+const ORD=(n,i)=>{const s=(n*7+i*5)%6;return [[1,2,3],[2,1,3],[3,2,1],[2,3,1],[1,3,2],[3,1,2]][s]};
+const quiz=(b,i)=>{const q=b.q[i],a=(S.q[b.n]||[])[i];return `<div class="qz" data-q="${i}"><p>${i+1}. ${esc(q[0])}</p>${ORD(b.n,i).map(j=>`<button type="button" data-a="${j}"${a?' disabled':''} class="${a?(j==1?'y':j==a?'x':''):''}">${esc(q[j])}</button>`).join('')}${a?`<p class="r">${a==1?'맞았습니다.':'정답은 '+esc(q[1])+'입니다.'} ${esc(q[4])}</p>`:''}</div>`};
+const hideOn=e=>{let i=0;e.querySelectorAll('p').forEach(p=>{const s=p.querySelector('sup');p.innerHTML=(s?s.outerHTML:'')+[...p.childNodes].filter(x=>x!==s).map(x=>x.textContent).join('').split(' ').map(w=>`<span class="${i++%2?'hw':''}">${esc(w)}</span>`).join(' ')})};
+function step(n,k){
+  const b=B(n),d=done(n,k),l=k==4;document.body.className='b'+b.g;S.cur=n;save();
+  V.innerHTML=kakao()+`<header class="hd" style="padding-bottom:18px"><div class="in">${bar(b,'#b'+n,b.name,1)}<h1 style="font-size:clamp(32px,9vw,46px)">${DO[k]}</h1><p class="m">${DAY[k]}</p></div></header><div class="in" id="bd">${STEP[k](b)}</div><div class="fin" id="fin"><div class="in">${fin(b,k,d)}</div></div>`;fill()}
+const fin=(b,k,d,nw)=>{const c=cnt(b.n),nx=next(b.n);return d?`${sew(b.n,nw?k:-1)}<p class="s">${c==5?`${esc(b.name)} 한 권을 다 묶었습니다`:`${CNT[c]} 땀을 꿰맸습니다`}</p><p>${c==5?'이제 모임에서 함께 나눌 차례입니다.':`다음은 ${DAY[nx]}, ${DO[nx]}입니다.`}</p>${c==5?`<a class="btn f" href="${b.n<66?'#b'+(b.n+1):'#home'}">${b.n<66?'다음 책 '+esc(B(b.n+1).name)+' 펴기':'책장으로'}</a>`:`<a class="btn f" href="#b${b.n}-${nx+1}">이어서 하기</a>`}<a class="btn l f" href="#home">책장으로</a>`:`<p>${DAY[k]} 공부를 다 하셨으면 한 땀을 꿰매십시오.</p><button class="btn f" type="button" data-fin="${k}">오늘 공부를 마쳤습니다</button>`};
+async function chap(n,c){
+  const b=B(n);if(c<1||c>b.ch)return location.replace('#b'+n);document.body.className='b'+b.g;const u=n==19?'편':'장',nv=`<div class="two" style="margin-top:28px">${c>1?`<a class="btn l" href="#b${n}-c${c-1}">앞 ${u}</a>`:'<span></span>'}${c<b.ch?`<a class="btn l" href="#b${n}-c${c+1}">다음 ${u}</a>`:`<a class="btn l" href="#b${n}">${esc(b.name)} 공부로</a>`}</div>`;
+  V.innerHTML=`<header class="hd" style="padding-bottom:16px"><div class="in">${bar(b,'#b'+n,b.name,1)}<h1 style="font-size:clamp(30px,8vw,42px)">${esc(b.name)} ${c}${u}</h1></div></header><div class="in" id="bd"><section class="p"><div class="tx" style="background:none;padding:0" id="ch"><p>본문을 펴는 중입니다.</p></div>${nv}<p class="src">성경전서 개역한글판. <a href="https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book=${b.code}&chap=${c}" target="_blank" rel="noopener">개역개정으로 읽기(대한성서공회)</a></p></section></div>`;
+  try{const t=await text(n);if($('ch'))$('ch').innerHTML=vs(t,[n,c,1,t[c-1].length])}catch{if($('ch'))$('ch').innerHTML='<p>본문을 불러오지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.</p>'}}
+function videos(){document.body.className='';V.innerHTML=`<header class="ti"><div class="in"><h1>영상 모음</h1><p>바이블프로젝트 한국어 영상 ${D.v.length}편</p><input class="fnd" id="fnd" type="search" placeholder="책 이름이나 낱말로 찾기" aria-label="영상 찾기" autocomplete="off"></div></header><div class="in" id="vs"></div>`;vlist('')}
+const vlist=q=>{const w=q.replace(/\s/g,'');$('vs').innerHTML=(w?[['찾은 영상',D.v.map((_,i)=>i).filter(i=>D.v[i][1].replace(/\s/g,'').includes(w))]]:D.vg).map(([t,a])=>`<section class="p"><h2>${esc(t)}</h2>${a.length?vli(a):'<p>찾는 영상이 없습니다. 다른 낱말로 찾아 보십시오.</p>'}</section>`).join('')};
+const HOW={ios:`<ol class="stp"><li>사파리에서 이 앱을 엽니다.</li><li>아래쪽(또는 주소창 옆 점 세 개)의 <b>공유</b> 단추를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li></ol><p class="mut">아이폰은 사파리와 홈 화면 앱의 기록이 따로 남습니다. 홈 화면에 둔 다음 그 앱에서 공부를 시작하십시오.</p>`,and:`<ol class="stp"><li>크롬 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>설치</b>를 누릅니다.</li></ol>`,pc:`<ol class="stp"><li>크롬이나 엣지에서 이 앱을 엽니다.</li><li>주소창 오른쪽의 <b>설치</b> 그림을 누릅니다. 맥 사파리는 <b>파일</b> 메뉴의 <b>Dock에 추가</b>를 누릅니다.</li></ol>`};
+function my(){
+  document.body.className='';const f=D.b.filter(b=>cnt(b.n)==5),ing=D.b.filter(b=>cnt(b.n)&&cnt(b.n)<5),t=D.b.reduce((a,b)=>a+cnt(b.n),0),ms=Object.entries(S.m).filter(x=>x[1].trim()).map(([k,x])=>{const [n,j]=k.split('-');return [+n,j,x]}).sort((a,b)=>a[0]-b[0]);const TT={v:'영상에서 알게 된 것',p:'마음에 남은 구절',j:'예수님께 드리는 한마디'};const at={v:1,p:3,j:4};
+  V.innerHTML=`<header class="ti"><div class="in"><h1>내 기록</h1><p>${t}땀을 꿰매고 ${f.length}권을 묶었습니다.</p></div></header><div class="in">
+  <section class="p"><h2>글자 크기</h2><div class="sz">${['보통','크게','아주 크게'].map((x,i)=>`<button type="button" data-z="${i}" aria-pressed="${S.z==i}" style="font-size:${[18,21,24][i]}px">${x}</button>`).join('')}</div></section>
+  ${ing.length?`<section class="p"><h2>공부하는 책</h2>${ing.map(b=>`<div class="mm"><a href="#b${b.n}">${esc(b.name)}</a> <span class="mut">${CNT[cnt(b.n)]} 땀</span></div>`).join('')}</section>`:''}
+  <section class="p"><h2>적어 둔 글</h2>${ms.length?ms.map(([n,j,x])=>`<div class="mm"><a href="#b${n}-${at[j]||5}">${esc(B(n).name)}</a> <span class="mut">${esc(TT[j]||B(n).ask[+j[1]]||'')}</span><p>${esc(x)}</p></div>`).join(''):'<p class="mut">공부하면서 적은 글이 여기에 모입니다.</p>'}</section>
+  <section class="p" id="inst"><h2>${IOS||AND?'홈 화면에 두기':'이 컴퓨터에 설치하기'}</h2>${APPED?'<p>이미 앱으로 열려 있습니다.</p>':ask?'<button class="btn f" type="button" data-inst>설치하기</button>':HOW[IOS?'ios':AND?'and':'pc']}</section>
+  <section class="p"><h2>다른 분께 알려 주기</h2><p style="margin-bottom:12px">휴대폰 카메라로 이 그림을 비추면 앱이 열립니다.</p><div id="qr"></div><div class="two"><button class="btn l" type="button" data-copy>앱 주소 복사하기</button></div></section>
+  <section class="p"><h2>기록 옮기기</h2><p class="mut" style="margin-bottom:12px">기록은 이 기기에만 있습니다. 휴대폰을 바꿀 때는 파일로 저장해 새 휴대폰에서 불러오십시오.</p><div class="two"><button class="btn l" type="button" data-exp>기록 저장하기</button><button class="btn l" type="button" data-imp>기록 불러오기</button></div><input type="file" id="imp" accept=".json,application/json" hidden></section>
+  <p class="src">사천꽃밭교회 「성경 각 권 공부」. 공부 내용은 교회에서 쓰려고 새로 쓴 글입니다. 책을 쓴 때와 쓴 사람은 학자마다 의견이 다를 수 있습니다. 본문은 성경전서 개역한글판입니다. 영상은 바이블프로젝트 한국어(BibleProject - Korean) 유튜브 채널의 영상이며, 이 앱은 바이블프로젝트가 만든 것이 아닙니다.</p></div>`;
+  try{const q=qrcode(0,'M');q.addData(HOME);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}catch{$('qr').textContent=HOME}}
+/* 길 */
+let first=true;
+function route(){
+  Reader.stop();const h=location.hash.slice(1),m=/^b(\d+)(?:-(c?)(\d+))?$/.exec(h);let tab='home';
+  if(m&&m[1]>=1&&m[1]<=66){const n=+m[1];if(!m[3])book(n);else if(m[2])chap(n,+m[3]);else if(m[3]>=1&&m[3]<=5)step(n,m[3]-1);else book(n)}
+  else if(h=='videos'){videos();tab='videos'}else if(h=='my'){my();tab='my'}else home();
+  document.querySelectorAll('#nav a').forEach(a=>a.dataset.t==tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const b=m&&D.b[m[1]-1];document.title=(b?b.name+' - ':'')+'성경 각 권 공부';document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue(b?'--bk':'--wall').trim()||'#1D4A78';
+  scrollTo(0,0);if(!first)V.focus({preventScroll:true});first=false}
+const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}msg(ok)};
+const speak=()=>Reader.start([...$('bd').querySelectorAll('h2,h3,p,dt,dd,.rf,.st b,summary')].filter(e=>!e.closest('.qz,.vd,.src,.mut')&&!e.matches('.mut,.hide *')&&!(e.tagName=='P'&&e.closest('details:not([open])'))).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup,summary>span').forEach(s=>s.remove());return {el:e,text:c.textContent.trim()}}).filter(x=>x.text));
+Reader.changed=v=>{const t=$('tts');if(t)t.querySelector('span').textContent=v?'듣기 끄기':'듣기'};
+V.addEventListener('click',e=>{
+  const t=e.target.closest('button,a[data-to]');if(!t)return;const d=t.dataset,h=/^#b(\d+)-(\d)$/.exec(location.hash);
+  if(d.to){e.preventDefault();$(d.to).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  else if(d.play)play(t,+d.play);
+  else if(d.open){const x=t.nextElementSibling;if(x)x.remove();else{t.insertAdjacentHTML('afterend',vid(+d.open));play(t.nextElementSibling.querySelector('.vp'),+d.open)}}
+  else if('size' in d){S.z=(S.z+1)%3;size();save();msg('글자 크기: '+['보통','크게','아주 크게'][S.z])}
+  else if(d.z){S.z=+d.z;size();save();V.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z==S.z))}
+  else if(t.id=='tts')speak();
+  else if(d.fin!==undefined){const n=+h[1],k=+d.fin;Reader.stop();S.d[n]=(S.d[n]||0)|1<<k;save();$('fin').firstChild.innerHTML=fin(B(n),k,true,true);$('fin').scrollIntoView({block:'end'})}
+  else if('hide' in d){const o=$('mem').classList.toggle('hide');t.textContent=o?'다시 보기':'가리고 외우기'}
+  else if(d.a){const n=+h[1],w=t.closest('.qz'),i=+w.dataset.q;(S.q[n]??=[])[i]=+d.a;save();w.outerHTML=quiz(B(n),i)}
+  else if('share' in d){const b=B(+h[1]),g=k=>(S.m[b.n+'-'+k]||'').trim();copy([`[성경 각 권 공부] ${b.name}`,b.one,g('v')&&'영상에서 알게 된 것: '+g('v'),g('p')&&'마음에 남은 구절: '+g('p'),g('j')&&'예수님께: '+g('j'),...b.ask.map((a,i)=>g('a'+i)&&`${a}\n${g('a'+i)}`),'기도: '+b.pray].filter(Boolean).join('\n\n'),'복사했습니다. 단톡방에 붙여 넣으십시오')}
+  else if('copy' in d)copy(HOME,'앱 주소를 복사했습니다');
+  else if('ext' in d)location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);
+  else if('inst' in d)ask?.prompt();
+  else if('exp' in d){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:KEY,s:S})],{type:'application/json'}));a.download='성경각권공부_내기록.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+  else if('imp' in d)$('imp').click()});
+V.addEventListener('input',e=>{const d=e.target.dataset;if(d.m){S.m[d.m]=e.target.value;save()}else if(e.target.id=='fnd')vlist(e.target.value)});
+V.addEventListener('change',async e=>{const t=e.target;if(t.dataset.c){S.c[t.dataset.c]=t.checked;save()}
+  else if(t.id=='imp'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app!=KEY||typeof j.s!='object')throw 0;const o=j.s,cl=x=>x&&typeof x=='object'?x:{};for(const k in cl(o.d)){const n=+k;if(n>=1&&n<=66)S.d[n]=(S.d[n]||0)|(+o.d[k]&31)}for(const k in cl(o.m))if(/^\d+-\w+$/.test(k)&&!(S.m[k]||'').trim())S.m[k]=String(o.m[k]);for(const k in cl(o.q))S.q[k]??=o.q[k];for(const k in cl(o.c))S.c[k]??=!!o.c[k];save();my();msg('기록을 불러왔습니다')}catch{msg('이 앱에서 저장한 기록 파일이 아닙니다')}t.value=''}});
+addEventListener('hashchange',route);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(location.hash=='#my')my()});addEventListener('appinstalled',()=>{ask=null;msg('설치했습니다')});
+fetch('books.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;$('wait').remove();$('nav').hidden=false;route()}).catch(()=>{$('wait').textContent='책장을 열지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.'});
+if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
