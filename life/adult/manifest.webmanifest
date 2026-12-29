@@ -1,0 +1,1 @@
+{"name": "생명의 삶 점검", "short_name": "생명의 삶", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#d3de8a", "icons": [{"src": "icon192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon512.png", "sizes": "512x512", "type": "image/png"}]}
