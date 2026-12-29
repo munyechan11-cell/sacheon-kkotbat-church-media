@@ -46,6 +46,11 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-act
 .cv svg{position:absolute;right:0;top:0;width:15px;height:100%}.now .cv svg{width:26px}
 .cv svg line{stroke:var(--t);stroke-width:2.4}.cv svg circle{fill:#00000066}
 .g0{--c:#B9382B;--t:#fff}.g1{--c:#C08A2E;--t:#fff}.g2{--c:#7D3B63;--t:#fff}.g3{--c:#1E7468;--t:#fff}.g4{--c:#637F39;--t:#fff}.g5{--c:#EDB73A;--t:#B9382B}.g6{--c:#E9E0CE;--t:#B9382B}.g7{--c:#333B4A;--t:#fff}
+/* 구약 전체, 신약 전체 */
+.all{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center;background:var(--ho);color:var(--ink);text-decoration:none;border-radius:4px;padding:10px;max-width:560px}
+.all i{position:relative;display:block;aspect-ratio:16/9;border-radius:3px;background:#0d1b2a center/cover}.all i:after{content:"";position:absolute;left:50%;top:50%;width:44px;height:32px;margin:-16px -22px;border-radius:8px;background:var(--red) no-repeat center/15px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M5 3l16 9-16 9z'/%3E%3C/svg%3E")}
+.all b{display:block;line-height:1.4}.all small{display:block;font-size:.83em;line-height:1.5;color:var(--mut)}
+.pt{border-top:1px solid var(--line);padding:16px 0 18px}.pt h3 small{font-weight:500;color:var(--mut);margin-left:10px;font-size:.86em}.lk{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.lk a{padding:9px 13px;border-radius:6px;background:var(--soft);text-decoration:none;font-weight:700;font-size:.9em;line-height:1.5}
 /* 책 */
 .gae{display:inline-block;font-size:.86em;color:var(--main);padding:4px 0 8px}#mem+.gae{margin-bottom:10px}
 .hd{background:var(--bk);color:var(--bon);padding:calc(10px + env(safe-area-inset-top)) 0 26px}

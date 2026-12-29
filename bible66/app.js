@@ -29,9 +29,20 @@ function home(){
   const c=S.cur||1,b=B(c),k=next(c),n=D.b.filter(x=>cnt(x.n)==5).length;document.body.className='wall';
   const go=k<0?(c<66?`<a class="btn" href="#b${c+1}">다음 책 ${esc(B(c+1).name)} 펴기</a>`:`<a class="btn" href="#b1">창세기부터 다시 펴기</a>`):`<a class="btn" href="#b${c}-${k+1}">${DAY[k]} ${cnt(c)?'이어서 하기':'시작하기'}</a>`;
   V.innerHTML=kakao()+`<header class="top"><div class="wide"><h1>성경 각 권 공부</h1><p class="sub">하루에 한 땀, 다섯 땀이면 책 한 권이 묶입니다.</p><div class="now"><a href="#b${c}" aria-label="${esc(b.name)} 펴기">${cover(b)}</a><div><div class="s nm">${esc(b.name)}</div><p>${k<0?'다섯 땀을 모두 꿰맸습니다.':esc(b.one)}</p>${go}</div></div></div></header>
-  <div class="jump"><div class="wide"><a href="#home" data-to="g0">구약</a><a href="#home" data-to="g5">신약</a><span>묶은 책 ${n}권 / 66권</span></div></div>
-  <div class="wide">${D.g.map((g,i)=>`<section class="sh" id="g${i}"><h2>${g[0]}<small>${g[2]-g[1]+1}권</small></h2><div class="row">${D.b.slice(g[1]-1,g[2]).map(x=>`<a href="#b${x.n}" aria-label="${esc(x.name)}, 다섯 땀 가운데 ${cnt(x.n)}땀">${cover(x)}</a>`).join('')}</div></section>`).join('')}
+  <div class="jump"><div class="wide"><a href="#home" data-to="s-ot">구약</a><a href="#home" data-to="s-nt">신약</a><span>묶은 책 ${n}권 / 66권</span></div></div>
+  <div class="wide">${D.g.map((g,i)=>(i==0?all('ot'):i==5?all('nt'):'')+`<section class="sh" id="g${i}"><h2>${g[0]}<small>${g[2]-g[1]+1}권</small></h2><div class="row">${D.b.slice(g[1]-1,g[2]).map(x=>`<a href="#b${x.n}" aria-label="${esc(x.name)}, 다섯 땀 가운데 ${cnt(x.n)}땀">${cover(x)}</a>`).join('')}</div></section>`).join('')}
   <p class="src">사천꽃밭교회. 영상은 바이블프로젝트 한국어 유튜브로 연결됩니다.</p></div>`}
+const all=k=>{const x=D.i[k],v=D.v[x.v];return `<section class="sh" id="s-${k}"><h2>${x.lab} 전체<small>${k=='ot'?'타나크, 39권':'27권'}</small></h2><a class="all" href="#${k}"><i style="background-image:url(https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg)"></i><span><b>${esc(x.t)}</b><small>${esc(x.vt)} 영상 ${v[2]}</small></span></a></section>`};
+function intro(k){
+  const x=D.i[k];document.body.className='b'+x.g;
+  V.innerHTML=kakao()+`<header class="hd"><div class="in">${bar(null,'#home','책장',1)}<h1>${esc(x.t)}</h1><p class="o">${esc(x.s)}</p></div></header><div class="in" id="bd">
+  <section class="p"><h2>영상을 봅니다</h2>${vid(x.v)}</section>
+  <section class="p"><h2>${esc(x.ph)}</h2>${x.p.map(t=>`<p style="margin-bottom:.6em">${esc(t)}</p>`).join('')}</section>
+  <section class="p"><h2>${esc(x.hd)}</h2>${x.parts.map(p=>`<div class="pt"><h3>${esc(p[0])}<small>${esc(p[1])}</small></h3><p>${esc(p[3])}</p><div class="lk">${p[2].map(n=>`<a href="#b${n}">${esc(B(n).name)}</a>`).join('')}</div></div>`).join('')}</section>
+  <section class="p"><h2 class="s" style="font-size:1.6em">${esc(x.jt)}</h2><p style="margin-bottom:1em">${esc(x.j)}</p><span class="rf">${rt(x.r)}</span>${box(x.r,null,'big')}${gae(x.r)}</section>
+  <section class="p"><h2>나눌 질문</h2>${x.ask.map((a,i)=>memo(k,'a'+i,a)).join('')}</section>
+  <section class="p"><h2 style="margin-bottom:14px">기도</h2><p class="pr">${esc(x.pray)}</p></section>
+  <section class="p"><h2>더 깊이 보는 영상</h2>${vli(x.rv)}</section></div><div class="fin"><div class="in"><p>${esc(x.lab)}의 첫 책부터 한 주에 한 권씩 공부합니다.</p><a class="btn f" href="#b${x.n}">${esc(B(x.n).name)} 펴기</a></div></div>`;fill()}
 const bar=(b,back,lab,tts)=>`<div class="bar"><a href="${back}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${esc(lab)}</a><i></i>${tts?`<button type="button" id="tts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 8.5a5 5 0 010 7"/></svg><span>듣기</span></button>`:''}<button type="button" data-size aria-label="글자 크기 바꾸기">가<b style="font-size:1.3em">가</b></button></div>`;
 function book(n){
   const b=B(n),k=next(n);document.body.className='b'+b.g;S.cur=n;save();
@@ -75,11 +86,11 @@ function videos(){document.body.className='';V.innerHTML=`<header class="ti"><di
 const vlist=q=>{const w=q.replace(/\s/g,'');$('vs').innerHTML=(w?[['찾은 영상',D.v.map((_,i)=>i).filter(i=>D.v[i][1].replace(/\s/g,'').includes(w))]]:D.vg).map(([t,a])=>`<section class="p"><h2>${esc(t)}</h2>${a.length?vli(a):'<p>찾는 영상이 없습니다. 다른 낱말로 찾아 보십시오.</p>'}</section>`).join('')};
 const HOW={ios:`<ol class="stp"><li>사파리에서 이 앱을 엽니다.</li><li>아래쪽(또는 주소창 옆 점 세 개)의 <b>공유</b> 단추를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li></ol><p class="mut">아이폰은 사파리와 홈 화면 앱의 기록이 따로 남습니다. 홈 화면에 둔 다음 그 앱에서 공부를 시작하십시오.</p>`,and:`<ol class="stp"><li>크롬 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>설치</b>를 누릅니다.</li></ol>`,pc:`<ol class="stp"><li>크롬이나 엣지에서 이 앱을 엽니다.</li><li>주소창 오른쪽의 <b>설치</b> 그림을 누릅니다. 맥 사파리는 <b>파일</b> 메뉴의 <b>Dock에 추가</b>를 누릅니다.</li></ol>`};
 function my(){
-  document.body.className='';const f=D.b.filter(b=>cnt(b.n)==5),ing=D.b.filter(b=>cnt(b.n)&&cnt(b.n)<5),t=D.b.reduce((a,b)=>a+cnt(b.n),0),ms=Object.entries(S.m).filter(x=>x[1].trim()).map(([k,x])=>{const [n,j]=k.split('-');return [+n,j,x]}).sort((a,b)=>a[0]-b[0]);const TT={v:'영상에서 알게 된 것',p:'마음에 남은 구절',j:'예수님께 드리는 한마디'};const at={v:1,p:3,j:4};
+  document.body.className='';const f=D.b.filter(b=>cnt(b.n)==5),ing=D.b.filter(b=>cnt(b.n)&&cnt(b.n)<5),t=D.b.reduce((a,b)=>a+cnt(b.n),0),ms=Object.entries(S.m).filter(x=>x[1].trim()).map(([k,x])=>{const [n,j]=k.split('-');return [D.i[n]?n:+n,j,x]}).sort((a,b)=>(+a[0]||0)-(+b[0]||0));const TT={v:'영상에서 알게 된 것',p:'마음에 남은 구절',j:'예수님께 드리는 한마디'};const at={v:1,p:3,j:4};
   V.innerHTML=`<header class="ti"><div class="in"><h1>내 기록</h1><p>${t}땀을 꿰매고 ${f.length}권을 묶었습니다.</p></div></header><div class="in">
   <section class="p"><h2>글자 크기</h2><div class="sz">${['보통','크게','아주 크게'].map((x,i)=>`<button type="button" data-z="${i}" aria-pressed="${S.z==i}" style="font-size:${[18,21,24][i]}px">${x}</button>`).join('')}</div></section>
   ${ing.length?`<section class="p"><h2>공부하는 책</h2>${ing.map(b=>`<div class="mm"><a href="#b${b.n}">${esc(b.name)}</a> <span class="mut">${CNT[cnt(b.n)]} 땀</span></div>`).join('')}</section>`:''}
-  <section class="p"><h2>적어 둔 글</h2>${ms.length?ms.map(([n,j,x])=>`<div class="mm"><a href="#b${n}-${at[j]||5}">${esc(B(n).name)}</a> <span class="mut">${esc(TT[j]||B(n).ask[+j[1]]||'')}</span><p>${esc(x)}</p></div>`).join(''):'<p class="mut">공부하면서 적은 글이 여기에 모입니다.</p>'}</section>
+  <section class="p"><h2>적어 둔 글</h2>${ms.length?ms.map(([n,j,x])=>`<div class="mm"><a href="#${D.i[n]?n:`b${n}-${at[j]||5}`}">${esc((D.i[n]?.t)||B(n).name)}</a> <span class="mut">${esc(TT[j]||(D.i[n]||B(n)).ask[+j[1]]||'')}</span><p>${esc(x)}</p></div>`).join(''):'<p class="mut">공부하면서 적은 글이 여기에 모입니다.</p>'}</section>
   <section class="p" id="inst"><h2>${IOS||AND?'홈 화면에 두기':'이 컴퓨터에 설치하기'}</h2>${APPED?'<p>이미 앱으로 열려 있습니다.</p>':ask?'<button class="btn f" type="button" data-inst>설치하기</button>':HOW[IOS?'ios':AND?'and':'pc']}</section>
   <section class="p"><h2>다른 분께 알려 주기</h2><p style="margin-bottom:12px">휴대폰 카메라로 이 그림을 비추면 앱이 열립니다.</p><div id="qr"></div><div class="two"><button class="btn l" type="button" data-copy>앱 주소 복사하기</button></div></section>
   <section class="p"><h2>기록 옮기기</h2><p class="mut" style="margin-bottom:12px">기록은 이 기기에만 있습니다. 휴대폰을 바꿀 때는 파일로 저장해 새 휴대폰에서 불러오십시오.</p><div class="two"><button class="btn l" type="button" data-exp>기록 저장하기</button><button class="btn l" type="button" data-imp>기록 불러오기</button></div><input type="file" id="imp" accept=".json,application/json" hidden></section>
@@ -90,9 +101,9 @@ let first=true;
 function route(){
   Reader.stop();const h=location.hash.slice(1),m=/^b(\d+)(?:-(c?)(\d+))?$/.exec(h);let tab='home';
   if(m&&m[1]>=1&&m[1]<=66){const n=+m[1];if(!m[3])book(n);else if(m[2])chap(n,+m[3]);else if(m[3]>=1&&m[3]<=5)step(n,m[3]-1);else book(n)}
-  else if(h=='videos'){videos();tab='videos'}else if(h=='my'){my();tab='my'}else home();
+  else if(D.i[h])intro(h);else if(h=='videos'){videos();tab='videos'}else if(h=='my'){my();tab='my'}else home();
   document.querySelectorAll('#nav a').forEach(a=>a.dataset.t==tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  const b=m&&D.b[m[1]-1];document.title=(b?b.name+' - ':'')+'성경 각 권 공부';document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue(b?'--bk':'--wall').trim()||'#1D4A78';
+  const b=m&&D.b[m[1]-1];document.title=(b?b.name+' - ':D.i[h]?D.i[h].t+' - ':'')+'성경 각 권 공부';document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue(b||D.i[h]?'--bk':'--wall').trim()||'#1D4A78';
   scrollTo(0,0);if(!first)V.focus({preventScroll:true});first=false}
 const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}msg(ok)};
 const speak=()=>Reader.start([...$('bd').querySelectorAll('h2,h3,p,dt,dd,.rf,.st b,summary')].filter(e=>!e.closest('.qz,.vd,.src,.mut')&&!e.matches('.mut,.hide *')&&!(e.tagName=='P'&&e.closest('details:not([open])'))).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup,summary>span').forEach(s=>s.remove());return {el:e,text:c.textContent.trim()}}).filter(x=>x.text));
@@ -116,7 +127,7 @@ V.addEventListener('click',e=>{
   else if('imp' in d)$('imp').click()});
 V.addEventListener('input',e=>{const d=e.target.dataset;if(d.m){S.m[d.m]=e.target.value;save()}else if(e.target.id=='fnd')vlist(e.target.value)});
 V.addEventListener('change',async e=>{const t=e.target;if(t.dataset.c){S.c[t.dataset.c]=t.checked;save()}
-  else if(t.id=='imp'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app!=KEY||typeof j.s!='object')throw 0;const o=j.s,cl=x=>x&&typeof x=='object'?x:{};for(const k in cl(o.d)){const n=+k;if(n>=1&&n<=66)S.d[n]=(S.d[n]||0)|(+o.d[k]&31)}for(const k in cl(o.m))if(/^\d+-\w+$/.test(k)&&!(S.m[k]||'').trim())S.m[k]=String(o.m[k]);for(const k in cl(o.q))S.q[k]??=o.q[k];for(const k in cl(o.c))S.c[k]??=!!o.c[k];save();my();msg('기록을 불러왔습니다')}catch{msg('이 앱에서 저장한 기록 파일이 아닙니다')}t.value=''}});
+  else if(t.id=='imp'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app!=KEY||typeof j.s!='object')throw 0;const o=j.s,cl=x=>x&&typeof x=='object'?x:{};for(const k in cl(o.d)){const n=+k;if(n>=1&&n<=66)S.d[n]=(S.d[n]||0)|(+o.d[k]&31)}for(const k in cl(o.m))if(/^([1-9]|[1-5]\d|6[0-6]|ot|nt)-\w+$/.test(k)&&!(S.m[k]||'').trim())S.m[k]=String(o.m[k]);for(const k in cl(o.q))S.q[k]??=o.q[k];for(const k in cl(o.c))S.c[k]??=!!o.c[k];save();my();msg('기록을 불러왔습니다')}catch{msg('이 앱에서 저장한 기록 파일이 아닙니다')}t.value=''}});
 addEventListener('hashchange',route);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(location.hash=='#my')my()});addEventListener('appinstalled',()=>{ask=null;msg('설치했습니다')});
 fetch('books.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;$('wait').remove();$('nav').hidden=false;route()}).catch(()=>{$('wait').textContent='책장을 열지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.'});
