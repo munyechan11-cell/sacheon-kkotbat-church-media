@@ -1,5 +1,6 @@
-const N='life-kids-9626f52241',F=['./','data.bin?v=9626f52241','icon.png'];
+const D='lifeaud-kids',N='life-kids-db902a98a4',F=['./','data.bin?v=db902a98a4','icon.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(N).then(c=>c.addAll(F)).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('life-kids-')&&x!==N).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(registration.scope))return;
+ if(e.request.url.includes('/aud/')){e.respondWith(caches.open(D).then(async c=>{const h=await c.match(e.request);if(h)return h;const r=await fetch(e.request);if(r.ok){const k=r.clone();await c.delete(e.request,{ignoreSearch:true});c.put(e.request,k).catch(()=>{})}return r}));return}
  if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('./')));else e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
