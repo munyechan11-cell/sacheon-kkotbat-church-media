@@ -53,7 +53,7 @@ function home(){
   getLesson(id).then(x=>{const k=$('kv');if(k&&x)k.textContent=x.v[x.k][2]}).catch(()=>{});
 }
 
-let L=null,step=0,mem=1;const ST=['본문','구약','풀이','맺음','묵상'];
+const DATAVER='ed9837bf';let L=null,step=0,mem=1;const ST=['본문','구약','풀이','맺음','묵상'];
 const vs=(a,b)=>L.v.slice(a,b+1).map((v,i)=>{const c=i==0?L.v[0][0]!=v[0]||a==0&&L.e[0]!=v[0]:L.v[a+i-1][0]!=v[0];return `<p><sup>${c?v[0]+':':''}${E(v[3]||v[1])}</sup>${E(v[2])}</p>`}).join('');
 const blk=b=>typeof b=='string'?`<p>${E(b)}</p>`:`<div class="bq"><h3>${E(b.s)}</h3>${b.q.map(q=>`<p class="f">${E(q)}</p>`).join('')}</div>`;
 const prt=p=>(p.v?`<div class="bq"><h3>${E(p.h)}</h3>${vs(...p.v)}</div>`:p.q?`<div class="bq"><h3>${E(p.h)}</h3>${p.q.map(q=>`<p class="f">${E(q)}</p>`).join('')}</div>`:'')+p.b.map(blk).join('');
@@ -95,13 +95,29 @@ const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||/Macintosh/.test(U
 let ask=null,here=false;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(view=='home'&&!books().length||view=='ins')fresh()});addEventListener('appinstalled',()=>{ask=null;msg('홈 화면에 넣었습니다')});
 const pickBtn=(t='자료 파일 고르기',g='')=>`<input type="file" id="bf"><label class="btn ${g}" for="bf">${t}</label>`;
 const HOW={ios:`<ol><li>사파리 아래쪽(또는 주소창 옆 점 세 개)의 <b>공유</b> 단추를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li><li>이 창을 닫고 홈 화면의 <b>묵상 공부</b>를 엽니다.</li></ol>`,and:`<ol><li>크롬 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>설치</b>를 누릅니다.</li></ol>`};
+let getting=false,why='';
+const keyOf=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16);
+/* 잠긴 자료(data.bin)를 받아 열쇠로 연다. 앞 16바이트 소금, 12바이트 초깃값, 나머지 AES-GCM */
+async function unlock(k){const r=await fetch('data.bin').catch(()=>null);if(!r||!r.ok)throw Error('net');let b;try{b=new Uint8Array(await r.arrayBuffer())}catch{throw Error('net')}
+  const c=crypto.subtle,m=await c.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']),a=await c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt']);
+  let z;try{z=await c.decrypt({name:'AES-GCM',iv:b.slice(16,28)},a,b.slice(28))}catch{throw Error('key')}
+  await lib();return pickLessons(JSON.parse(await (await JSZip.loadAsync(z)).file('d.json').async('string')))}
+async function get(k){if(getting||!k)return;getting=true;why='';if(!books().length)home();
+  try{const g=(await unlock(k)).filter(([n])=>!packs[n]||packs[n].src=='b');if(g.length)await putBooks(g,'b');S.k=k;S.dv=DATAVER;keep();navigator.storage?.persist?.().catch(()=>{})}
+  catch(e){why=e.message=='key'?'key':'net';if(why=='key'){if(S.k==k)delete S.k;if(!books().length)msg('번호가 맞지 않습니다. 다시 확인해 주십시오')}else S.k=k;keep()}
+  getting=false;if(view=='home')home()}
+async function putBooks(g,src){const put=[],ver=Date.now().toString(36),old=Object.entries(packs).filter(([n])=>g.some(x=>x[0]==n));
+  for(const [n,a] of g){const all=order(a);put.push(['packs/'+n+'__'+ver+'_0',{j:JSON.stringify(all)}],['packs/'+n,{kind:'book',name:BOOKS[n-1],ver,chunks:1,when:ymd(),...(src?{src}:{}),index:JSON.stringify(all.map(x=>[x.id,x.r,x.t]))}])}
+  await db.bulk(put);for(const [n,p] of old)for(let i=0;i<p.chunks;i++)await db.doc('packs/'+n+'__'+p.ver+'_'+i).delete().catch(()=>{})}
+const begin=()=>{const h=keyOf((/^#k=([^&]+)/.exec(location.hash)||[])[1]),k=h||S.k;if(!k||IOS&&!APPED&&!here||KAKAO)return;if(!books().length||S.dv!=DATAVER||h&&h!=S.k)get(k)};
 function empty(){
   $('nav').hidden=true;$('wk').hidden=true;$('hd').textContent='하루 한 편, 한 주 다섯 편';$('ht').textContent='성경 묵상 공부';let h;
   if(!loaded)h='<p class="mut">여는 중입니다.</p>';
   else if(lost)h='<h2>이 창에는 저장할 수 없습니다</h2><p>개인 정보 보호 창이면 닫으시고, 보통 창에서 다시 열어 주십시오.</p>';
   else if(KAKAO)h='<h2>휴대폰 인터넷으로 열어 주십시오</h2><p>카카오톡 안에서는 홈 화면에 둘 수 없습니다.</p><button class="btn" id="kk">인터넷으로 열기</button>';
   else if(IOS&&!APPED&&!here)h=`<h2>먼저 홈 화면에 추가해 주십시오</h2>${HOW.ios}<p class="mut">자료와 기록은 홈 화면의 앱에 따로 저장됩니다. 추가한 뒤 그 앱에서 시작하십시오.</p><p></p><button class="btn g" id="hr">추가하지 않고 이 창에서 쓰기</button>`;
-  else h=`<h2>공부할 자료를 넣어 주십시오</h2><p>받으신 「성경묵상공부_자료.json」 파일을 고르시면 바로 시작됩니다. 처음 한 번만 하시면 됩니다.</p>${pickBtn()}${AND&&!APPED?`<div class="sec"><h3>홈 화면에 두기</h3>${ask?'<button class="btn g" id="iv">홈 화면에 설치하기</button>':HOW.and}</div>`:''}<p class="mut sec">자료와 묵상은 이 기기 안에만 저장되고 밖으로 나가지 않습니다.</p>`;
+  else if(getting)h='<h2>말씀을 받는 중입니다</h2><p>처음 한 번만 받습니다. 잠시만 기다려 주십시오.</p>';
+  else h=`<h2>${S.k&&why=='net'?'말씀을 받지 못했습니다':'여는 번호를 넣어 주십시오'}</h2>${S.k&&why=='net'?'<p>인터넷 연결을 확인하신 뒤 다시 눌러 주십시오.</p><button class="btn" id="re">다시 받기</button>':`<p>QR 안내에 적힌 번호 열 자리입니다. 처음 한 번만 넣으시면 됩니다.</p><label for="kc">여는 번호</label><input type="text" id="kc" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16"><p></p><button class="btn" id="kg">열기</button>`}${AND&&!APPED?`<div class="sec"><h3>홈 화면에 두기</h3>${ask?'<button class="btn g" id="iv">홈 화면에 설치하기</button>':HOW.and}</div>`:''}<p class="mut sec">자료와 묵상은 이 기기 안에만 저장되고 밖으로 나가지 않습니다.</p>`;
   $('td').innerHTML=h}
 function ins(){$('in').innerHTML=`<p>이 앱은 로그인 없이 씁니다. 진도와 묵상은 이 기기 안에만 저장됩니다.</p>
   ${APPED?'':`<div class="up"><h3>홈 화면에 두기</h3>${IOS?HOW.ios+'<p class="mut">아이폰은 이 창과 홈 화면 앱의 기록이 따로입니다. 아래에서 기록을 저장해 홈 화면 앱에 넣으십시오.</p>':ask?'<button class="btn" id="iv">이 기기에 설치하기</button>':AND?HOW.and:'<p>컴퓨터에서는 크롬 주소창 오른쪽의 설치 단추를 누르십시오. 맥의 사파리는 파일 메뉴의 「Dock에 추가」입니다.</p>'}</div>`}
@@ -117,11 +133,7 @@ async function openFile(f){
     for(const id in m){const x=m[id];if(!/^\d+-\d+-\d+$/.test(id)||!x||typeof x!='object')continue;const y=k=='done'?{d:/^\d{4}-\d\d-\d\d$/.test(x.d)?x.d:0,t:+x.t||0}:{t:+x.t||0,...Object.fromEntries(['q','a','b','c'].filter(z=>typeof x[z]=='string').map(z=>[z,x[z]]))};
       if(!S[k][id]||y.t>S[k][id].t){S[k][id]=y}did++}}if(+c.book)S.book=+c.book;break}
   if(!g.length&&!did)return msg('공부 자료나 기록을 찾지 못했습니다');
-  if(g.length){msg('자료를 넣는 중입니다');const put=[],ver=Date.now().toString(36);
-    for(const [n,a] of g){const all=order(a);put.push(['packs/'+n+'__'+ver+'_0',{j:JSON.stringify(all)}],['packs/'+n,{kind:'book',name:BOOKS[n-1],ver,chunks:1,when:ymd(),index:JSON.stringify(all.map(x=>[x.id,x.r,x.t]))}])}
-    const old=Object.entries(packs).filter(([n])=>g.some(x=>x[0]==n));
-    try{await db.bulk(put)}catch{return msg('저장하지 못했습니다. 휴대폰의 남은 공간을 확인해 주십시오')}
-    for(const [n,p] of old)for(let i=0;i<p.chunks;i++)await db.doc('packs/'+n+'__'+p.ver+'_'+i).delete().catch(()=>{})}
+  if(g.length){msg('자료를 넣는 중입니다');try{await putBooks(g)}catch{return msg('저장하지 못했습니다. 휴대폰의 남은 공간을 확인해 주십시오')}}
   keep();navigator.storage?.persist?.().catch(()=>{});show('home');msg(g.length?`${g.reduce((s,x)=>s+x[1].length,0)}편을 넣었습니다`:'기록을 이어 놓았습니다')}
 
 /* ── 업데이트 ── */
@@ -210,14 +222,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     case 'cp':{const f=find(L.id),n=S.notes[L.id]||{},k=L.v[L.k],t=[`${f.b.name} ${L.r}`,L.t,'',`"${k[2]}" (${k[0]}:${k[3]||k[1]})`,...qs(L).filter(([x])=>(n[x]||'').trim()).flatMap(([x,q])=>['',q,n[x].trim()])].join('\n');try{await navigator.clipboard.writeText(t);msg('복사했습니다. 카톡방에 붙여 넣으십시오')}catch{msg('복사하지 못했습니다')}break}
     case 'ed':edit();break;case 'sv':save();break;
     case 'rs':b.disabled=true;try{await db.doc('edits/'+L.id).delete();delete edits[L.id];rebuild();openLes(L.id)}catch{b.disabled=false;msg('되돌리지 못했습니다')}break;
-    case 'bs':saveLog();break;case 'hr':here=true;home();break;case 'kk':location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);break;case 'iv':if(ask){const p=ask;ask=null;p.prompt();fresh()}break;
+    case 'bs':saveLog();break;case 'hr':here=true;home();begin();break;case 're':get(S.k);break;case 'kg':{const k=keyOf($('kc').value);k.length<10?msg('번호 열 자리를 모두 넣어 주십시오'):get(k);break}case 'kk':location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);break;case 'iv':if(ask){const p=ask;ask=null;p.prompt();fresh()}break;
     case 'put':put()}});
 document.addEventListener('input',e=>{const k=e.target.dataset?.n;if(k&&L){const n=S.notes[L.id]={...S.notes[L.id],[k]:e.target.value,t:Date.now()};syncNote(L.id,1200)}});
 document.addEventListener('change',e=>{if(e.target.id=='bf'&&e.target.files[0]){const f=e.target.files[0];openFile(f).finally(()=>{e.target.value=''})}
   if(e.target.id=='fl'&&e.target.files.length&&!busy){const f=[...e.target.files];e.target.value='';readFiles(f)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keep()}else if(view=='home')home()});
 const wide=matchMedia('(min-width:560px)'),fit=()=>document.querySelector('#sky svg').setAttribute('preserveAspectRatio','xMidYMax '+(wide.matches?'meet':'slice'));wide.onchange=fit;fit();
-show('home');
-db.collection('packs').where('kind','==','book').onSnapshot(s=>{packs={};s.docs.forEach(d=>packs[d.id]={...d.data()});rebuild();loaded=true;fresh()},fail);
+show('home');addEventListener('hashchange',()=>/^#k=/.test(location.hash)&&location.reload());
+db.collection('packs').where('kind','==','book').onSnapshot(s=>{packs={};s.docs.forEach(d=>packs[d.id]={...d.data()});rebuild();const f=!loaded;loaded=true;if(!getting)fresh();if(f)begin()},fail);
 db.collection('edits').onSnapshot(s=>{edits={};s.docs.forEach(d=>edits[d.id]={...d.data()});rebuild();fresh()},()=>{});
 }
