@@ -53,7 +53,7 @@ function home(){
   getLesson(id).then(x=>{const k=$('kv');if(k&&x)k.textContent=x.v[x.k][2]}).catch(()=>{});
 }
 
-const DATAVER='ed9837bf';let L=null,step=0,mem=1;const ST=['본문','구약','풀이','맺음','묵상'];
+const DATAVER='f8f64eff';let L=null,step=0,mem=1;const ST=['본문','구약','풀이','맺음','묵상'];
 const vs=(a,b)=>L.v.slice(a,b+1).map((v,i)=>{const c=i==0?L.v[0][0]!=v[0]||a==0&&L.e[0]!=v[0]:L.v[a+i-1][0]!=v[0];return `<p><sup>${c?v[0]+':':''}${E(v[3]||v[1])}</sup>${E(v[2])}</p>`}).join('');
 const blk=b=>typeof b=='string'?`<p>${E(b)}</p>`:`<div class="bq"><h3>${E(b.s)}</h3>${b.q.map(q=>`<p class="f">${E(q)}</p>`).join('')}</div>`;
 const prt=p=>(p.v?`<div class="bq"><h3>${E(p.h)}</h3>${vs(...p.v)}</div>`:p.q?`<div class="bq"><h3>${E(p.h)}</h3>${p.q.map(q=>`<p class="f">${E(q)}</p>`).join('')}</div>`:'')+p.b.map(blk).join('');
@@ -101,15 +101,19 @@ const keyOf=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16);
 async function unlock(k){const r=await fetch('data.bin').catch(()=>null);if(!r||!r.ok)throw Error('net');let b;try{b=new Uint8Array(await r.arrayBuffer())}catch{throw Error('net')}
   const c=crypto.subtle,m=await c.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']),a=await c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt']);
   let z;try{z=await c.decrypt({name:'AES-GCM',iv:b.slice(16,28)},a,b.slice(28))}catch{throw Error('key')}
-  await lib();return pickLessons(JSON.parse(await (await JSZip.loadAsync(z)).file('d.json').async('string')))}
-async function get(k){if(getting||!k)return;getting=true;why='';if(!books().length)home();
-  try{const g=(await unlock(k)).filter(([n])=>!packs[n]||packs[n].src=='b');if(g.length)await putBooks(g,'b');S.k=k;S.dv=DATAVER;keep();navigator.storage?.persist?.().catch(()=>{})}
-  catch(e){why=e.message=='key'?'key':'net';if(why=='key'){if(S.k==k)delete S.k;if(!books().length)msg('번호가 맞지 않습니다. 다시 확인해 주십시오')}else S.k=k;keep()}
+  return unzip(z)}
+const unzip=async z=>{await lib();return pickLessons(JSON.parse(await (await JSZip.loadAsync(z)).file('d.json').async('string')))};
+/* QR에 열쇠가 있으면 개역개정, 없으면 누구나 받는 개역한글(open.zip) */
+async function get(k){if(getting)return;getting=true;why='';if(!books().length)home();
+  try{let g=0,src='b';if(k)try{g=await unlock(k)}catch(e){if(e.message!='key')throw e;delete S.k;k=''}
+    if(!g){src='o';const r=await fetch('open.zip');if(!r.ok)throw 0;g=await unzip(await r.arrayBuffer())}
+    g=g.filter(([n])=>!packs[n]||packs[n].src=='o'||packs[n].src==src);if(g.length)await putBooks(g,src);if(k)S.k=k;S.dv=DATAVER;keep();navigator.storage?.persist?.().catch(()=>{})}
+  catch{why='net';if(k)S.k=k;keep()}
   getting=false;if(view=='home')home()}
 async function putBooks(g,src){const put=[],ver=Date.now().toString(36),old=Object.entries(packs).filter(([n])=>g.some(x=>x[0]==n));
   for(const [n,a] of g){const all=order(a);put.push(['packs/'+n+'__'+ver+'_0',{j:JSON.stringify(all)}],['packs/'+n,{kind:'book',name:BOOKS[n-1],ver,chunks:1,when:ymd(),...(src?{src}:{}),index:JSON.stringify(all.map(x=>[x.id,x.r,x.t]))}])}
   await db.bulk(put);for(const [n,p] of old)for(let i=0;i<p.chunks;i++)await db.doc('packs/'+n+'__'+p.ver+'_'+i).delete().catch(()=>{})}
-const begin=()=>{const h=keyOf((/^#k=([^&]+)/.exec(location.hash)||[])[1]),k=h||S.k;if(!k||IOS&&!APPED&&!here||KAKAO)return;if(!books().length||S.dv!=DATAVER||h&&h!=S.k)get(k)};
+const begin=()=>{const h=keyOf((/^#k=([^&]+)/.exec(location.hash)||[])[1]),k=h||S.k;if(IOS&&!APPED&&!here&&!books().length||KAKAO)return;if(!books().length||S.dv!=DATAVER||h&&h!=S.k)get(k)};
 function empty(){
   $('nav').hidden=true;$('wk').hidden=true;$('hd').textContent='하루 한 편, 한 주 다섯 편';$('ht').textContent='성경 묵상 공부';let h;
   if(!loaded)h='<p class="mut">여는 중입니다.</p>';
@@ -117,7 +121,7 @@ function empty(){
   else if(KAKAO)h='<h2>휴대폰 인터넷으로 열어 주십시오</h2><p>카카오톡 안에서는 홈 화면에 둘 수 없습니다.</p><button class="btn" id="kk">인터넷으로 열기</button>';
   else if(IOS&&!APPED&&!here)h=`<h2>먼저 홈 화면에 추가해 주십시오</h2>${HOW.ios}<p class="mut">자료와 기록은 홈 화면의 앱에 따로 저장됩니다. 추가한 뒤 그 앱에서 시작하십시오.</p><p></p><button class="btn g" id="hr">추가하지 않고 이 창에서 쓰기</button>`;
   else if(getting)h='<h2>말씀을 받는 중입니다</h2><p>처음 한 번만 받습니다. 잠시만 기다려 주십시오.</p>';
-  else h=`<h2>${S.k&&why=='net'?'말씀을 받지 못했습니다':'여는 번호를 넣어 주십시오'}</h2>${S.k&&why=='net'?'<p>인터넷 연결을 확인하신 뒤 다시 눌러 주십시오.</p><button class="btn" id="re">다시 받기</button>':`<p>QR 안내에 적힌 번호 열 자리입니다. 처음 한 번만 넣으시면 됩니다.</p><label for="kc">여는 번호</label><input type="text" id="kc" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16"><p></p><button class="btn" id="kg">열기</button>`}${AND&&!APPED?`<div class="sec"><h3>홈 화면에 두기</h3>${ask?'<button class="btn g" id="iv">홈 화면에 설치하기</button>':HOW.and}</div>`:''}<p class="mut sec">자료와 묵상은 이 기기 안에만 저장되고 밖으로 나가지 않습니다.</p>`;
+  else h=`<h2>말씀을 받지 못했습니다</h2><p>인터넷 연결을 확인하신 뒤 다시 눌러 주십시오.</p><button class="btn" id="re">다시 받기</button>${AND&&!APPED?`<div class="sec"><h3>홈 화면에 두기</h3>${ask?'<button class="btn g" id="iv">홈 화면에 설치하기</button>':HOW.and}</div>`:''}<p class="mut sec">자료와 묵상은 이 기기 안에만 저장되고 밖으로 나가지 않습니다.</p>`;
   $('td').innerHTML=h}
 function ins(){$('in').innerHTML=`<p>이 앱은 로그인 없이 씁니다. 진도와 묵상은 이 기기 안에만 저장됩니다.</p>
   ${APPED?'':`<div class="up"><h3>홈 화면에 두기</h3>${IOS?HOW.ios+'<p class="mut">아이폰은 이 창과 홈 화면 앱의 기록이 따로입니다. 아래에서 기록을 저장해 홈 화면 앱에 넣으십시오.</p>':ask?'<button class="btn" id="iv">이 기기에 설치하기</button>':AND?HOW.and:'<p>컴퓨터에서는 크롬 주소창 오른쪽의 설치 단추를 누르십시오. 맥의 사파리는 파일 메뉴의 「Dock에 추가」입니다.</p>'}</div>`}
@@ -144,7 +148,7 @@ function upd(){
   ${own?`<div class="up"><h3>새 원고 올리기</h3><p>새벽설교 원고 파일(.docx)이나 책별 묶음(.zip)을 고르십시오. 이미 있는 책이면 같은 본문만 새 원고로 바뀌고, 없는 책이면 새로 생깁니다. PPT는 저절로 빠집니다.</p><input type="file" id="fl" multiple accept=".zip,.docx"><label class="btn" for="fl">원고 고르기</label><div id="ur"></div></div>`:`<p class="mut" id="ro">${db?'원고를 올리고 고치는 일은 앱 주인만 할 수 있습니다. 새 자료가 올라오면 여기에도 바로 나타납니다.':''}</p>`}
   <div class="sec"><h3>들어 있는 책</h3>${books().map(b=>`<div class="nt"><b>${E(b.name)}</b> <span class="mut">${b.L.length}편, ${Math.ceil(b.L.length/5)}주</span>${b.pack?`<p class="mut">${E(b.pack.when)}에 올린 자료</p>${own?`<p><button class="chip" data-rb="${b.n}">${BASE.some(x=>x.n==b.n)?'':'이 책 빼기'}</button></p>`:''}`:''}</div>`).join('')}</div>
   ${ed.length?`<div class="sec"><h3>앱에서 고친 편</h3>${ed.map(i=>{const f=find(i);return `<button class="nt" data-o="${E(i)}"><b>${E(f.b.name+' '+f.l[1])}</b><p>${E(f.l[2])}</p></button>`}).join('')}</div>`:''}
-  ${own?`<div class="sec"><h3>글 고치기</h3><p>한 편의 글만 고치실 때는 그 편을 열어 묵상 화면 맨 아래 「이 편 글 고치기」를 누르십시오.</p><p class="mut">개역개정 본문이 들어 있습니다. 자료 파일을 다른 분께 보내거나 인터넷에 올리지 마십시오.</p></div>`:''}`;
+  ${own?`<div class="sec"><h3>글 고치기</h3><p>한 편의 글만 고치실 때는 그 편을 열어 묵상 화면 맨 아래 「이 편 글 고치기」를 누르십시오.</p><p class="mut">${books().some(b=>b.pack?.src=="o")?"성경 본문은 개역한글입니다.":"성경 본문은 개역개정입니다."} </p></div>`:''}`;
   $('ud').insertAdjacentHTML('beforeend','<div class="sec"><h3>다른 기기에서 쓰기</h3><button class="btn g" data-go="ins">설치와 기록 옮기기</button></div>');
   if(U)rep()}
 const zipName=b=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{try{return new TextDecoder('euc-kr').decode(b)}catch{return ''}}};
@@ -222,7 +226,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     case 'cp':{const f=find(L.id),n=S.notes[L.id]||{},k=L.v[L.k],t=[`${f.b.name} ${L.r}`,L.t,'',`"${k[2]}" (${k[0]}:${k[3]||k[1]})`,...qs(L).filter(([x])=>(n[x]||'').trim()).flatMap(([x,q])=>['',q,n[x].trim()])].join('\n');try{await navigator.clipboard.writeText(t);msg('복사했습니다. 카톡방에 붙여 넣으십시오')}catch{msg('복사하지 못했습니다')}break}
     case 'ed':edit();break;case 'sv':save();break;
     case 'rs':b.disabled=true;try{await db.doc('edits/'+L.id).delete();delete edits[L.id];rebuild();openLes(L.id)}catch{b.disabled=false;msg('되돌리지 못했습니다')}break;
-    case 'bs':saveLog();break;case 'hr':here=true;home();begin();break;case 're':get(S.k);break;case 'kg':{const k=keyOf($('kc').value);k.length<10?msg('번호 열 자리를 모두 넣어 주십시오'):get(k);break}case 'kk':location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);break;case 'iv':if(ask){const p=ask;ask=null;p.prompt();fresh()}break;
+    case 'bs':saveLog();break;case 'hr':here=true;home();begin();break;case 're':get(S.k);break;
     case 'put':put()}});
 document.addEventListener('input',e=>{const k=e.target.dataset?.n;if(k&&L){const n=S.notes[L.id]={...S.notes[L.id],[k]:e.target.value,t:Date.now()};syncNote(L.id,1200)}});
 document.addEventListener('change',e=>{if(e.target.id=='bf'&&e.target.files[0]){const f=e.target.files[0];openFile(f).finally(()=>{e.target.value=''})}
