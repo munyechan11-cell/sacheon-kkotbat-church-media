@@ -15,7 +15,7 @@ button.s{background:#fff;color:#1c1822}[hidden]{display:none!important}
 <div id="g" hidden style="display:grid;gap:1.2rem"><h2>아이폰 홈 화면에 넣기</h2><ol><li>사파리 아래쪽의 <b>공유</b> 단추(네모에서 위로 나가는 화살표)를 누릅니다.</li><li>목록을 올려 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누릅니다.</li><li>홈 화면에 생긴 그림을 눌러 시작합니다.</li></ol><p>홈 화면에 먼저 넣은 다음 시작해야 기록이 한곳에 모입니다.</p><button class="s" id="go">넣지 않고 여기서 바로 보기</button></div>
 <a class="b" id="k" hidden>사파리로 열기</a></main>
 <script>
-const LS='key-teen',V='f44b3a78e5',$=i=>document.getElementById(i),tell=t=>$('p').textContent=t;
+const LS='key-teen',V='2f91787624',$=i=>document.getElementById(i),tell=t=>$('p').textContent=t;
 let key=(location.hash.match(/^#k=([a-z0-9]{8,40})$/)||[])[1]||'';
 try{if(key)localStorage.setItem(LS,key);else key=localStorage.getItem(LS)||''}catch(e){}
 const app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
@@ -26,9 +26,10 @@ async function open_(){
  let t;try{const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(key),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt']);
   t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},k,b.slice(28)))}catch(e){try{localStorage.removeItem(LS)}catch(x){}tell('열쇠가 맞지 않습니다. 받으신 QR을 다시 찍어 주세요.');return}
  history.replaceState(null,'',/^#k=/.test(location.hash)||!location.hash?'#home':location.hash);
- document.open();document.write(t);document.close()}
-if(/KAKAOTALK/i.test(navigator.userAgent)){tell('카카오톡 안에서는 홈 화면에 넣을 수 없습니다. 사파리로 열어 주세요.');$('k').hidden=false;$('k').href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
-else if(!key)tell('받으신 QR을 아이폰 카메라로 찍으면 열립니다.');
+ window.__k=key;document.open();document.write(t);document.close();
+ if(!ios){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}}
+if(/KAKAOTALK/i.test(navigator.userAgent)){const w=ios?'사파리로':'인터넷 앱으로';tell('카카오톡 안에서는 홈 화면에 넣을 수 없습니다. '+w+' 열어 주세요.');$('k').textContent=w+' 열기';$('k').hidden=false;$('k').href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
+else if(!key)tell('받으신 QR을 휴대폰 카메라로 찍거나, 받으신 주소를 그대로 누르면 열립니다.');
 else if(ios&&!app&&/^#k=/.test(location.hash)){tell('한 번만 넣어 두면 앱처럼 열립니다.');$('g').hidden=false;$('go').onclick=open_}
 else open_();
 </script></body></html>
