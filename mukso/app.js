@@ -53,7 +53,7 @@ function home(){
   getLesson(id).then(x=>{const k=$('kv');if(k&&x)k.textContent=x.v[x.k][2]}).catch(()=>{});
 }
 
-const DATAVER='f8f64eff';let L=null,step=0,mem=1;const ST=['본문','구약','풀이','맺음','묵상'];
+const DATAVER='13e919f9';let L=null,step=0,mem=1;const ST=['본문','구약','풀이','맺음','묵상'];
 const vs=(a,b)=>L.v.slice(a,b+1).map((v,i)=>{const c=i==0?L.v[0][0]!=v[0]||a==0&&L.e[0]!=v[0]:L.v[a+i-1][0]!=v[0];return `<p><sup>${c?v[0]+':':''}${E(v[3]||v[1])}</sup>${E(v[2])}</p>`}).join('');
 const blk=b=>typeof b=='string'?`<p>${E(b)}</p>`:`<div class="bq"><h3>${E(b.s)}</h3>${b.q.map(q=>`<p class="f">${E(q)}</p>`).join('')}</div>`;
 const prt=p=>(p.v?`<div class="bq"><h3>${E(p.h)}</h3>${vs(...p.v)}</div>`:p.q?`<div class="bq"><h3>${E(p.h)}</h3>${p.q.map(q=>`<p class="f">${E(q)}</p>`).join('')}</div>`:'')+p.b.map(blk).join('');
@@ -81,7 +81,7 @@ function memo(){const v=L.v[L.k],w=v[2].split(' ');let c=0;
   $('mm').innerHTML=`<p class="mem">${w.map((x,i)=>{const len=x.replace(/[^가-힣]/g,'').length,hide=mem==3||len>1&&(mem==1?i%4==1:i%2==1);if(hide)c++;return hide?`<button data-m aria-label="가린 말 보기">${E(x)}</button>`:E(x)}).join(' ')}</p><p class="mut">${E(find(L.id).b.name)} ${v[0]}장 ${E(v[3]||v[1])}절</p><div class="row">${['조금 가리기','절반 가리기','모두 가리기'].map((t,i)=>`<button class="chip" data-mem="${i+1}" aria-pressed="${mem==i+1}">${t}</button>`).join('')}</div>`}
 
 function plan(){const b=curBook(),ni=nextIn(b);
-  $('bks').innerHTML=books().map(x=>`<button class="chip" data-bk="${x.n}" aria-pressed="${x==b}">${E(x.name)}</button>`).join('');
+  $('bks').innerHTML=`<details><summary><b style="width:auto">${E(b.name)}</b><span>다른 책 고르기</span><em>${books().length}권</em></summary><div class="row">${books().map(x=>`<button class="chip" data-bk="${x.n}" aria-pressed="${x==b}">${E(x.name)}${x.L.every(l=>isDone(l[0]))?' ✓':''}</button>`).join('')}</div></details>`;
   const c=b.L.filter(l=>isDone(l[0])).length;$('bi').textContent=`${b.L.length}편, 한 주에 다섯 편씩 ${Math.ceil(b.L.length/5)}주입니다. ${c}편을 마치셨습니다.`;
   let h='';for(let i=0;i<b.L.length;i+=5){const g=b.L.slice(i,i+5),d=g.filter(l=>isDone(l[0])).length,op=ni>=i&&ni<i+5;
     h+=`<details ${op?'open':''}><summary><b>${i/5+1}주</b><span>${E(g[0][1].match(/^\d+장 \d+/)?.[0]||g[0][1])}절부터</span><em>${d==g.length?'마침':d?d+'/'+g.length:''}</em></summary>${g.map((l,j)=>`<button class="ls ${isDone(l[0])?'d':i+j==ni?'n':''}" data-o="${E(l[0])}"><i>${isDone(l[0])?'✓':''}</i><span><b>${E(l[2])}</b><small>${E(l[1])}</small></span></button>`).join('')}</details>`}
@@ -104,7 +104,7 @@ const qrSvg=t=>{const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleC
 let getting=false,why='';
 const keyOf=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16);
 /* 잠긴 자료(data.bin)를 받아 열쇠로 연다. 앞 16바이트 소금, 12바이트 초깃값, 나머지 AES-GCM */
-async function unlock(k){const r=await fetch('data.bin').catch(()=>null);if(!r||!r.ok)throw Error('net');let b;try{b=new Uint8Array(await r.arrayBuffer())}catch{throw Error('net')}
+async function unlock(k){const r=await fetch('data.bin?v='+DATAVER).catch(()=>null);if(!r||!r.ok)throw Error('net');let b;try{b=new Uint8Array(await r.arrayBuffer())}catch{throw Error('net')}
   const c=crypto.subtle,m=await c.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']),a=await c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt']);
   let z;try{z=await c.decrypt({name:'AES-GCM',iv:b.slice(16,28)},a,b.slice(28))}catch{throw Error('key')}
   return unzip(z)}
@@ -112,7 +112,7 @@ const unzip=async z=>{await lib();return pickLessons(JSON.parse(await (await JSZ
 /* QR에 열쇠가 있으면 개역개정, 없으면 누구나 받는 개역한글(open.zip) */
 async function get(k){if(getting)return;getting=true;why='';if(!books().length)home();
   try{let g=0,src='b';if(k)try{g=await unlock(k)}catch(e){if(e.message!='key')throw e;delete S.k;k=''}
-    if(!g){src='o';const r=await fetch('open.zip');if(!r.ok)throw 0;g=await unzip(await r.arrayBuffer())}
+    if(!g){src='o';const r=await fetch('open.zip?v='+DATAVER);if(!r.ok)throw 0;g=await unzip(await r.arrayBuffer())}
     g=g.filter(([n])=>!packs[n]||packs[n].src=='o'||packs[n].src==src);if(g.length)await putBooks(g,src);if(k)S.k=k;S.dv=DATAVER;keep();navigator.storage?.persist?.().catch(()=>{})}
   catch{why='net';if(k)S.k=k;keep()}
   getting=false;if(view=='home')home()}

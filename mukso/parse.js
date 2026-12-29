@@ -9,11 +9,13 @@ function blocks(xml){
   return out.filter(x=>x.k=='t'?x.p.length:x.t);
 }
 const REF=/^(.+?)\s*(\d+)[장편]\s*(\d+)절?\s*(?:[~\-–]\s*(?:(\d+)[장편]\s*)?(\d+)절?)?/;
+/* 한 장뿐인 책은 '빌레몬서 1~11절'처럼 장 없이 적혀 있다 */
+const one=t=>t.replace(/^(오바댜|빌레몬서|요한이서|요한삼서|요한2서|요한3서|유다서)\s*(?=\d+\s*(?:[~\-–]\s*\d+\s*)?절)/,'$1 1장 ');
 function parse(xml){
   const bs=blocks(xml),d={no:0,book:'',ref:'',title:'',lead:'',verses:[],parts:[]};
   let i=bs.findIndex(b=>b.k=='p'&&/^본문 기록/.test(b.t));
   if(i<2) throw Error('본문 기록 칸을 찾지 못했습니다');
-  const head=bs.slice(0,i);
+  const head=bs.slice(0,i);head.forEach(b=>{if(b.t)b.t=one(b.t)});
   d.no=+((head[0].t.match(/(\d+)회/)||[])[1]||0);
   const r=head.findIndex(b=>REF.test(b.t)&&!/회$/.test(b.t));
   if(r<0) throw Error('성경 장절을 찾지 못했습니다');
