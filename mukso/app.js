@@ -198,11 +198,9 @@ function edit(){$('stp').innerHTML='';$('bd').innerHTML=`<h2>이 편 글 고치�
 async function save(){const x=JSON.parse(JSON.stringify(L));x.t=$('e-t').value.trim()||L.t;x.l=$('e-l').value.trim();x.p.forEach((p,i)=>p.b=frTx($('e-'+i).value));x.ask=$('e-q').value.trim();
   $('sv').disabled=true;try{const o={t:x.t,j:JSON.stringify(x)};await db.doc('edits/'+x.id).set(o);edits[x.id]=o;rebuild();L=x;step=0;les();msg('고친 글을 저장했습니다')}catch{$('sv').disabled=false;msg('저장하지 못했습니다. 다시 눌러 주십시오')}}
 
-/* ── 듣기 ── */
-let sp=0;const stop=()=>{if(sp){sp=0;try{speechSynthesis.cancel()}catch{}$('tts').style.color=''}};
-function speak(){if(sp)return stop();if(!window.speechSynthesis)return msg('이 휴대폰에서는 듣기가 되지 않습니다');
-  const t=[...$('bd').querySelectorAll('h2,h3,p:not(.mut)')].filter(e=>!e.closest('.nx,.mem,#mm')).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup').forEach(s=>s.remove());return c.textContent.trim()}).filter(Boolean);
-  if(!t.length)return;const my=sp=Date.now();$('tts').style.color='var(--hot)';let i=0;const go=()=>{if(sp!=my)return;if(i>=t.length)return stop();const u=new SpeechSynthesisUtterance(t[i++]);u.lang='ko-KR';u.rate=.95;const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));if(v)u.voice=v;u.onend=go;u.onerror=()=>{if(sp==my){stop();msg('듣기를 시작하지 못했습니다')}};speechSynthesis.speak(u)};go()}
+/* ── 듣기 ── (tts.js) */
+const stop=()=>Reader.stop();Reader.changed=v=>{$('tts').style.color=v?'var(--hot)':'';$('tts').setAttribute('aria-label',v?'듣기 끄기':'듣기')};
+function speak(){Reader.start([...$('bd').querySelectorAll('h2,h3,p:not(.mut)')].filter(e=>!e.closest('.nx,.mem,#mm')).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup').forEach(s=>s.remove());return {el:e,text:c.textContent.trim()}}).filter(x=>x.text))}
 
 const syncMain=()=>{S.t=Date.now();keep()},later={},syncNote=id=>{clearTimeout(later.n);later.n=setTimeout(keep,300)};addEventListener('pagehide',keep);
 const fail=()=>{loaded=lost=true;fresh()};
