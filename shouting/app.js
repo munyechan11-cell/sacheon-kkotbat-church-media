@@ -240,7 +240,7 @@ function drawList() {
 function drawSet() {
   for (const b of $('size').children) b.setAttribute('aria-pressed', +b.dataset.s === size);
   const k = gae ? Object.keys(gae).length : 0;
-  $('ver').textContent = krv && k ? '지금은 개역한글입니다.' : !k ? key ? '개역개정 본문을 아직 받지 못했습니다. 인터넷에 연결하고 앱을 다시 열어 주세요.' : '지금은 개역한글입니다. 가지고 계신 개역개정 글 파일을 불러오면 365구절이 개역개정으로 바뀝니다. 불러온 본문은 이 기기에만 저장됩니다.' : k === 365 ? '지금은 개역개정입니다.' : `${k}구절이 개역개정으로 바뀌었고, 나머지는 개역한글입니다. 빠진 책의 파일을 더 불러올 수 있습니다.`;
+  $('ver').textContent = krv && k ? '지금은 개역한글입니다.' : !k ? key ? '개역개정 본문을 아직 받지 못했습니다. 인터넷에 연결하고 앱을 다시 열어 주세요.' : '지금은 개역한글입니다. 교회에서 받은 QR로 열면 개역개정으로 바뀝니다. 가지고 계신 개역개정 글 파일을 불러와도 됩니다.' : k === 365 ? '지금은 개역개정입니다.' : `${k}구절이 개역개정으로 바뀌었고, 나머지는 개역한글입니다. 빠진 책의 파일을 더 불러올 수 있습니다.`;
   $('krv').hidden = !k; $('krv').textContent = krv ? '개역개정으로 보기' : '개역한글로 보기'; $('gaeL').hidden = !!key;
 }
 $('size').onclick = e => { const b = e.target.closest('button'); if (!b) return; size = +b.dataset.s; LS.set('size', size); drawSet(); };

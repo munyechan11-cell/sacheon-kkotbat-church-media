@@ -45,6 +45,11 @@ const A=[['날마다',[['성경 묵상 공부','하루 한 편씩 읽는 신약�
 $('m').innerHTML=A.map(([t,x])=>`<h2>${t}</h2><ul>${x.map(([n,s,h,i])=>`<li>${h?`<a class="a" href="${h}">`:'<div class="a no">'}<img src="${i}" alt="" width="68" height="68"><span><b>${n}</b><small>${h?s:'교회에서 받은 QR로 여시면 열립니다'}</small></span>${h?'</a>':'</div>'}</li>`).join('')}</ul>`).join('');
 const H=IOS?['아이폰 홈 화면에 두기',['사파리의 <b>공유</b> 단추를 누릅니다.','<b>홈 화면에 추가</b>를 고르고 <b>추가</b>를 누릅니다.','앱마다 따로 두고 쓰시려면 그 앱을 연 다음 똑같이 하십시오. 적은 글이 한곳에 모입니다.']]:AND?['휴대폰 홈 화면에 두기',['인터넷 앱의 점 세 개 단추(삼성 인터넷은 줄 세 개)를 누릅니다.','<b>홈 화면에 추가</b>를 고릅니다.']]:['컴퓨터에서 쓰기',[`${/Macintosh/.test(U)?'<b>Command와 D</b>':'<b>Ctrl과 D</b>'}를 눌러 즐겨찾기에 넣어 두십시오.`]];
 $('ht').textContent=H[0];$('ho').innerHTML=H[1].map(x=>`<li>${x}</li>`).join('');
+/* 말씀 샤우팅과 묵상 공부를 개역개정으로 여는 열쇠. 네 열쇠를 이은 값으로 잠가 두었다(소금 16 + 초깃값 12 + AES-GCM) */
+const BOX='nV4Y9hR6VqyX/thKFq2AEKkaoaJybesdwb4Vlbfip20djWDTa9+2n3qKL7UsKpoGDLmhcrAd041uXngfVDH4tc7ZZcvlhdi0eJS2vOUvgjNkI22m0ps3RABYfzJG9+4=',link=n=>document.querySelector(`a[href="../${n}/"]`);
+const opened=k?(async()=>{const b=Uint8Array.from(atob(BOX),c=>c.charCodeAt(0)),S=crypto.subtle,m=await S.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']),q=await S.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:2e4},m,{name:'AES-GCM',length:256},false,['decrypt']);
+const o=JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:b.slice(16,28)},q,b.slice(28)))),x=link('shouting'),y=link('mukso');x.href='../shouting/?k='+o.shouting;y.href='../mukso/#k='+o.mukso})().catch(()=>{}):0;
+if(k)for(const n of ['shouting','mukso']){const a=link(n);a.addEventListener('click',e=>{if(a.getAttribute('href')===`../${n}/`&&!a.dataset.w){e.preventDefault();a.dataset.w=1;opened.then(()=>location.href=a.href)}})}
 const full=location.origin+location.pathname+(k?'#k='+k:'');
 if(KK&&(IOS||AND)){$('kk').hidden=false;$('ko').href='kakaotalk://web/openExternal?url='+encodeURIComponent(full)}
 /* 아이폰은 홈 화면에 둘 때 지금 주소가 그대로 담겨야 열쇠가 따라간다 */
