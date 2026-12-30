@@ -31,6 +31,7 @@ function home(){
   V.innerHTML=kakao()+`<header class="top"><div class="wide"><h1>성경 각 권 공부</h1><p class="sub">하루에 한 땀, 다섯 땀이면 책 한 권이 묶입니다.</p><div class="now"><a href="#b${c}" aria-label="${esc(b.name)} 펴기">${cover(b)}</a><div><div class="s nm">${esc(b.name)}</div><p>${k<0?'다섯 땀을 모두 꿰맸습니다.':esc(b.one)}</p>${go}</div></div></div></header>${ins()}
   <div class="jump"><div class="wide"><a href="#home" data-to="s-ot">구약</a><a href="#home" data-to="s-nt">신약</a><span>묶은 책 ${n}권 / 66권</span></div></div>
   <div class="wide">${D.g.map((g,i)=>(i==0?all('ot'):i==5?all('nt'):'')+`<section class="sh" id="g${i}"><h2>${g[0]}<small>${g[2]-g[1]+1}권</small></h2><div class="row">${D.b.slice(g[1]-1,g[2]).map(x=>`<a href="#b${x.n}" aria-label="${esc(x.name)}, 다섯 땀 가운데 ${cnt(x.n)}땀">${cover(x)}</a>`).join('')}</div></section>`).join('')}
+  <section class="sh"><h2>함께 공부할 자료</h2><a class="all gt" href="#get"><span><b>PPT와 PDF 받기</b><small>모두 하나로 받거나 책마다 받습니다</small></span></a></section>
   <p class="src">사천꽃밭교회. 영상은 바이블프로젝트 한국어 유튜브로 연결됩니다.</p></div>`}
 const how=()=>HOW[IOS?'ios':SAM?'sam':AND?'and':'pc'];
 /* 휴대폰 첫 화면: 아직 앱으로 두지 않은 분에게만 보인다 */
@@ -99,12 +100,42 @@ function my(){
   <section class="p"><h2>기록 옮기기</h2><p class="mut" style="margin-bottom:12px">기록은 이 기기에만 있습니다. 휴대폰을 바꿀 때는 파일로 저장해 새 휴대폰에서 불러오십시오.</p><div class="two"><button class="btn l" type="button" data-exp>기록 저장하기</button><button class="btn l" type="button" data-imp>기록 불러오기</button></div><input type="file" id="imp" accept=".json,application/json" hidden></section>
   <p class="src">사천꽃밭교회 「성경 각 권 공부」. 공부 내용은 교회에서 쓰려고 새로 쓴 글입니다. 책을 쓴 때와 쓴 사람은 학자마다 의견이 다를 수 있습니다. 본문은 성경전서 개역한글판입니다. 영상은 바이블프로젝트 한국어(BibleProject - Korean) 유튜브 채널의 영상이며, 이 앱은 바이블프로젝트가 만든 것이 아닙니다.</p></div>`;
   try{const q=qrcode(0,'M');q.addData(HOME);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}catch{$('qr').textContent=HOME}}
+/* 자료 받기: 개역개정이 든 파일이라 잠가 두었다. 여는 번호가 든 링크로 열거나 번호를 적으면 이 기기에서 풀어 저장한다 */
+let L,CK,busy=false;const KN='bible66-key',mb=z=>z<1048576?Math.max(1,Math.round(z/1024))+'KB':(z/1048576).toFixed(z<10485760?1:0)+'MB',hx=h=>Uint8Array.from(h.match(/../g),x=>parseInt(x,16));
+const kget=()=>{try{return localStorage.getItem(KN)||''}catch{return ''}};
+const list=async()=>L??=await fetch('f/list.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const dec=(k,u)=>crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},k,u.subarray(12));
+const unlock=async n=>{const l=await list(),b=await crypto.subtle.importKey('raw',new TextEncoder().encode(n),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:hx(l.salt),iterations:600000},b,{name:'AES-GCM',length:256},false,['decrypt']);try{await dec(k,hx(l.chk))}catch{return false}CK=k;try{localStorage.setItem(KN,n)}catch{}return true};
+const prog=(t,p)=>{const e=$('pg');if(!e)return;e.hidden=!t;e.firstChild.textContent=t||'';e.lastChild.value=p||0};
+const take=async(x,on)=>{for(let i=0;;i++)try{const r=await fetch(`f/${x.f}.bin`);if(!r.ok)throw 0;const g=r.body.getReader(),a=[];let n=0;for(;;){const {done:e,value:v}=await g.read();if(e)break;a.push(v);n+=v.length;on(n)}const u=new Uint8Array(n);let o=0;for(const v of a){u.set(v,o);o+=v.length}return new Uint8Array(await dec(CK,u))}catch(e){on(0);if(i==2)throw e;await new Promise(z=>setTimeout(z,900))}};
+const CT=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0}),crc=u=>{let c=-1;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^c>>>8;return ~c>>>0};
+const zipper=()=>{const P=[],C=[];let o=0;const d=new Date(),dt=(d.getFullYear()-1980<<9|d.getMonth()+1<<5|d.getDate())>>>0,tm=(d.getHours()<<11|d.getMinutes()<<5)>>>0,h=(sig,c,z,n,at)=>{const v=new DataView(new ArrayBuffer(at<0?30:46));let p=0;const w=(x,b)=>{b==4?v.setUint32(p,x,true):v.setUint16(p,x,true);p+=b};w(sig,4);if(at>=0)w(20,2);w(20,2);w(2048,2);w(0,2);w(tm,2);w(dt,2);w(c,4);w(z,4);w(z,4);w(n,2);w(0,2);if(at>=0){w(0,2);w(0,2);w(0,2);w(0,4);w(at,4)}return v.buffer};
+  return {add(name,u){const n=new TextEncoder().encode(name),c=crc(u);P.push(h(0x04034b50,c,u.length,n.length,-1),n,new Blob([u]));C.push(h(0x02014b50,c,u.length,n.length,o),n);o+=30+n.length+u.length},end(){const z=C.reduce((a,x)=>a+x.byteLength,0),v=new DataView(new ArrayBuffer(22));v.setUint32(0,0x06054b50,true);v.setUint16(8,C.length/2,true);v.setUint16(10,C.length/2,true);v.setUint32(12,z,true);v.setUint32(16,o,true);return new Blob([...P,...C,v.buffer],{type:'application/zip'})}}};
+const MT={pdf:'application/pdf',png:'image/png',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};
+const drop=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),18e4)};
+const pull=async i=>{if(busy)return msg('받는 중입니다. 끝난 뒤에 눌러 주십시오');if(KAKAO)return msg('위의 「휴대폰 인터넷으로 열기」를 먼저 누르십시오');busy=true;
+  try{if(i=='all'){const a=L.i,z=a.reduce((s,x)=>s+x.z,0),Z=zipper();let n=0;for(const x of a){Z.add('성경각권공부/'+(x.d?x.d+'/':'')+x.n,await take(x,k=>prog(`${mb(z)} 가운데 ${mb(n+k)}를 받았습니다. 화면을 켜 두십시오.`,(n+k)/z)));n+=x.z}drop(Z.end(),'성경각권공부_모든자료.zip')}
+    else{const x=L.i[i],u=await take(x,k=>prog(`${x.n} 받는 중`,k/x.z));drop(new Blob([u],{type:MT[x.n.split('.').pop()]}),x.n)}
+    prog('다 받았습니다. 「다운로드」나 「파일」 앱에 있습니다.',1)}catch{prog('받다가 끊겼습니다. 인터넷을 확인하고 다시 눌러 주십시오.',0)}busy=false};
+const dl=(x,t)=>`<button type="button" data-get="${L.i.indexOf(x)}" aria-label="${esc(x.t)} ${t} 받기">${t}<small>${mb(x.z)}</small></button>`;
+const rows=a=>a.map(x=>`<li><span><b>${esc(x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</span>${dl(x,'받기')}</li>`).join('');
+const pair=b=>{const f=k=>L.i.find(x=>x.k==k&&x.b==b);return dl(f('ppt'),'PPT')+dl(f('pdf'),'PDF')};
+function getv(){
+  document.body.className='';const top=`${kakao()}<header class="ti"><div class="in"><h1>자료 받기</h1><p>함께 공부할 때 쓰는 PPT와 PDF입니다.</p></div></header>`;
+  if(!CK||!L){V.innerHTML=top+`<div class="in"><section class="p"><h2>여는 번호를 적으십시오</h2><p>교회에서 받은 자료 링크로 열면 번호를 적지 않아도 됩니다.</p><form id="kf"><label class="t" for="kn">여는 번호 열두 자리</label><input id="kn" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="0000 0000 0000"><button class="btn f">자료 열기</button><p id="ke" role="alert"></p></form></section></div>`;
+    if(kget()&&!CK){$('ke').textContent='자료를 여는 중입니다.';unlock(kget()).then(o=>{if(!o)try{localStorage.removeItem(KN)}catch{}if(location.hash.startsWith('#get'))getv()}).catch(()=>{if($('ke'))$('ke').textContent='자료를 열지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.'})}return}
+  const z=L.i.reduce((s,x)=>s+x.z,0),k=t=>L.i.filter(x=>x.k==t);
+  V.innerHTML=top+`<div class="in"><section class="p"><h2>모든 자료를 하나로</h2><p>PPT와 PDF ${L.i.length}개를 묶은 파일 하나(${mb(z)})입니다. 와이파이에서 받으십시오.</p><button class="btn f" type="button" data-get="all" style="margin-top:14px">모두 하나로 받기</button><p class="mut" style="margin-top:10px">압축 파일입니다. 컴퓨터에서는 오른쪽 단추로 눌러 「압축 풀기」, 휴대폰에서는 파일 앱에서 누르면 풀립니다.</p></section>
+  <section class="p"><h2>PDF</h2><ul class="gl">${rows(k('one'))}</ul></section>
+  <section class="p"><h2>PPT 여덟 권</h2><ul class="gl">${rows(k('vol'))}</ul></section>
+  <section class="p"><h2>책마다 받기</h2><p class="mut">PDF는 그 책의 강의안과 공부지입니다.</p>${D.g.map((g,i)=>`<h3 class="gh">${g[0]}</h3><ul class="gl">${i==0||i==5?`<li><b>${i?'신약':'구약'} 한눈에 보기</b><i>${pair(i?'nt':'ot')}</i></li>`:''}${D.b.slice(g[1]-1,g[2]).map(b=>`<li><b>${esc(b.name)}</b><i>${pair(b.n)}</i></li>`).join('')}</ul>`).join('')}</section>
+  <section class="p"><h2>함께 섬기는 분께 보내기</h2><p style="margin-bottom:12px">자료에는 개역개정 본문이 있습니다. 이 링크는 우리 교회 안에서만 나누어 주십시오.</p><button class="btn l f" type="button" data-kshare>자료 링크 복사하기</button></section></div><div id="pg" role="status" hidden><span></span><progress max="1" value="0" aria-label="받은 정도"></progress></div>`}
 /* 길 */
 let first=true;
 function route(){
-  Reader.stop();const h=location.hash.slice(1),m=/^b(\d+)(?:-(c?)(\d+))?$/.exec(h);let tab='home';
+  Reader.stop();let h=location.hash.slice(1);const gk=/^get-(\d{12})$/.exec(h);if(gk){try{if(kget()!=gk[1]){localStorage.setItem(KN,gk[1]);CK=null}}catch{}if(!KAKAO)history.replaceState(null,'','#get')}if(gk)h='get';const m=/^b(\d+)(?:-(c?)(\d+))?$/.exec(h);let tab='home';
   if(m&&m[1]>=1&&m[1]<=66){const n=+m[1];if(!m[3])book(n);else if(m[2])chap(n,+m[3]);else if(m[3]>=1&&m[3]<=5)step(n,m[3]-1);else book(n)}
-  else if(D.i[h])intro(h);else if(h=='videos'){videos();tab='videos'}else if(h=='my'){my();tab='my'}else home();
+  else if(D.i[h])intro(h);else if(h=='videos'){videos();tab='videos'}else if(h=='get'){getv();tab='get'}else if(h=='my'){my();tab='my'}else home();
   document.querySelectorAll('#nav a').forEach(a=>a.dataset.t==tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const b=m&&D.b[m[1]-1];document.title=(b?b.name+' - ':D.i[h]?D.i[h].t+' - ':'')+'성경 각 권 공부';document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue(b||D.i[h]?'--bk':'--wall').trim()||'#1D4A78';
   scrollTo(0,0);if(!first)V.focus({preventScroll:true});first=false}
@@ -123,6 +154,8 @@ V.addEventListener('click',e=>{
   else if('hide' in d){const o=$('mem').classList.toggle('hide');t.textContent=o?'다시 보기':'가리고 외우기'}
   else if(d.a){const n=+h[1],w=t.closest('.qz'),i=+w.dataset.q;(S.q[n]??=[])[i]=+d.a;save();w.outerHTML=quiz(B(n),i)}
   else if('share' in d){const b=B(+h[1]),g=k=>(S.m[b.n+'-'+k]||'').trim();copy([`[성경 각 권 공부] ${b.name}`,b.one,g('v')&&'영상에서 알게 된 것: '+g('v'),g('p')&&'마음에 남은 구절: '+g('p'),g('j')&&'예수님께: '+g('j'),...b.ask.map((a,i)=>g('a'+i)&&`${a}\n${g('a'+i)}`),'기도: '+b.pray].filter(Boolean).join('\n\n'),'복사했습니다. 단톡방에 붙여 넣으십시오')}
+  else if(d.get)pull(d.get=='all'?'all':+d.get);
+  else if('kshare' in d)copy(`[성경 각 권 공부 자료]\n${new URL('../bible/',HOME)}#get-${kget()}`,'복사했습니다. 카톡에 붙여 넣으십시오');
   else if('copy' in d)copy(HOME,'앱 주소를 복사했습니다');
   else if('ext' in d)location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);
   else if('inst' in d)ask?.prompt();
@@ -132,6 +165,7 @@ V.addEventListener('click',e=>{
 V.addEventListener('input',e=>{const d=e.target.dataset;if(d.m){S.m[d.m]=e.target.value;save()}else if(e.target.id=='fnd')vlist(e.target.value)});
 V.addEventListener('change',async e=>{const t=e.target;if(t.dataset.c){S.c[t.dataset.c]=t.checked;save()}
   else if(t.id=='imp'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app!=KEY||typeof j.s!='object')throw 0;const o=j.s,cl=x=>x&&typeof x=='object'?x:{};for(const k in cl(o.d)){const n=+k;if(n>=1&&n<=66)S.d[n]=(S.d[n]||0)|(+o.d[k]&31)}for(const k in cl(o.m))if(/^([1-9]|[1-5]\d|6[0-6]|ot|nt)-\w+$/.test(k)&&!(S.m[k]||'').trim())S.m[k]=String(o.m[k]);for(const k in cl(o.q))S.q[k]??=o.q[k];for(const k in cl(o.c))S.c[k]??=!!o.c[k];save();my();msg('기록을 불러왔습니다')}catch{msg('이 앱에서 저장한 기록 파일이 아닙니다')}t.value=''}});
+V.addEventListener('submit',async e=>{if(e.target.id!='kf')return;e.preventDefault();const n=$('kn').value.replace(/\D/g,''),p=$('ke');if(n.length!=12)return p.textContent='숫자 열두 자리를 적어 주십시오.';p.textContent='여는 중입니다.';try{if(await unlock(n)){if(location.hash=='#get')getv()}else p.textContent='번호가 맞지 않습니다. 다시 확인해 주십시오.'}catch{p.textContent='자료를 열지 못했습니다. 인터넷을 확인하고 다시 눌러 주십시오.'}});
 addEventListener('hashchange',route);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(location.hash=='#my')my();const i=document.getElementById('ins');if(i)i.outerHTML=ins()});addEventListener('appinstalled',()=>{ask=null;document.getElementById('ins')?.remove();msg('설치했습니다')});
 fetch('books.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;$('wait').remove();$('nav').hidden=false;route()}).catch(()=>{$('wait').textContent='책장을 열지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.'});
