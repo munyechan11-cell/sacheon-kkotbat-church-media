@@ -24,6 +24,7 @@ const gq=()=>{for(const k in G?.q||{}){const [n,i]=k.split('-'),b=B(n);b.q0??={}
 /* 아이폰과 맥 사파리는 홈 화면에 둘 때 지금 주소가 담기므로 번호를 주소에 남기고 manifest를 뗀다. 다른 기기는 저장된 것으로 충분해 주소에서 지운다 */
 const SAF=IOS||/Macintosh/.test(UA)&&!/Chrome|Firefox/.test(UA),gurl=()=>{if(SAF){document.querySelector('link[rel=manifest]')?.remove();if(!/[?&]k=/.test(location.search))history.replaceState(null,'','?k='+G.k+location.hash)}else if(location.search&&!KAKAO)history.replaceState(null,'',location.pathname+location.hash)};
 const gopen=async n=>{const x=await fetch('g.bin?'+GV,{cache:'no-cache'});if(!x.ok)throw Error();const u=new Uint8Array(await x.arrayBuffer()),C=crypto.subtle,m=await C.importKey('raw',new TextEncoder().encode(n),'PBKDF2',false,['deriveKey']),k=await C.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:u.subarray(0,16),iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt']);let t;try{t=await C.decrypt({name:'AES-GCM',iv:u.subarray(16,28)},k,u.subarray(28))}catch{return false}G={v:GV,k:n,off:G?.off||0,...JSON.parse(new TextDecoder().decode(t))};gsave();gurl();return true};
+if(/[?&]install\b/.test(location.search))history.replaceState(null,'',location.pathname+(/[?&]k=\d+/.exec(location.search)||[''])[0].replace('&','?')+'#install');
 const gstart=async()=>{const q=(/[?&]k=(\d{12})(?:&|$)/.exec(location.search)||[])[1],n=q||G?.k;if(!n)return;if(G&&G.k==n&&G.v==GV)return gurl();
   try{if(!await gopen(n)&&q)msg('주소의 번호가 맞지 않습니다. 교회 QR을 다시 비추어 주십시오')}catch{if(!G){msg('개역개정 본문을 받지 못했습니다. 인터넷이 되면 다시 받습니다');addEventListener('online',()=>gstart().then(()=>{if(G){gq();route()}}),{once:true})}}};
 const surl=()=>on()?new URL('../bible/',HOME)+'#k='+G.k:new URL('../bible/',HOME)+'';
@@ -58,7 +59,7 @@ const topic=i=>{const x=D.t[i];return `<h2>${esc(x.t)}</h2>${x.p.map(p=>`<p clas
 function topicv(i){const x=D.t[i],g=D.vg.find(g=>g[1].includes(i)),k=g[1].indexOf(i);document.body.className='';
   V.innerHTML=kakao()+`<header class="ti"><div class="in">${bar(null,'#topics','주제',1)}<h1>${esc(x.t)}</h1><p>${esc(g[0])}</p></div></header><div class="in" id="bd"><section class="p">${x.p.map(p=>`<p class="lp">${esc(p)}</p>`).join('')}${vbox(x.r)}</section><section class="p"><h2>이 글이 나오는 책</h2><div class="lk">${D.b.filter(b=>b.jv.includes(i)||b.rv.includes(i)).map(b=>`<a href="#b${b.n}">${esc(b.name)}</a>`).join('')||'<a href="#home">책장으로</a>'}</div></section><section class="p"><div class="two">${k?`<a class="btn l" href="#t${g[1][k-1]}">앞 글</a>`:'<span></span>'}${k<g[1].length-1?`<a class="btn l" href="#t${g[1][k+1]}">다음 글</a>`:''}</div></section></div>`;fill()}
 /* 화면 */
-const kakao=()=>KAKAO?`<div class="kk"><div class="wide">카카오톡 안에서는 홈 화면에 둘 수 없고 기록도 따로 남습니다.<br><button class="btn" type="button" data-ext>휴대폰 인터넷으로 열기</button></div></div>`:'';
+const kakao=()=>KAKAO?`<div class="kk"><div class="wide">카카오톡 안에서는 앱을 설치할 수 없고 기록도 따로 남습니다.<br><button class="btn" type="button" data-ext>휴대폰 인터넷으로 열기</button></div></div>`:'';
 function home(){
   const c=S.cur||1,b=B(c),k=next(c),n=D.b.filter(x=>cnt(x.n)==5).length;document.body.className='wall';
   const go=k<0?(c<66?`<a class="btn" href="#b${c+1}">다음 책 ${esc(B(c+1).name)} 펴기</a>`:`<a class="btn" href="#b1">창세기부터 다시 펴기</a>`):`<a class="btn" href="#b${c}-${k+1}">${DAY[k]} ${cnt(c)?'이어서 하기':'시작하기'}</a>`;
@@ -66,9 +67,8 @@ function home(){
   <div class="jump"><div class="wide"><a href="#home" data-to="s-ot">구약</a><a href="#home" data-to="s-nt">신약</a><span>묶은 책 ${n}권 / 66권</span></div></div>
   <div class="wide">${D.g.map((g,i)=>(i==0?all('ot'):i==5?all('nt'):'')+`<section class="sh" id="g${i}"><h2>${g[0]}<small>${g[2]-g[1]+1}권</small></h2><div class="row">${D.b.slice(g[1]-1,g[2]).map(x=>`<a href="#b${x.n}" aria-label="${esc(x.name)}, 다섯 땀 가운데 ${cnt(x.n)}땀">${cover(x)}</a>`).join('')}</div></section>`).join('')}
   <p class="src">사천꽃밭교회. </p></div>`}
-const how=()=>HOW[IOS?'ios':SAM?'sam':AND?'and':'pc'];
 /* 휴대폰 첫 화면: 아직 앱으로 두지 않은 분에게만 보인다 */
-const ins=()=>{let no=APPED||KAKAO||!(IOS||AND);try{no=no||localStorage.getItem('bible66-ins')}catch{}return no?'':`<div class="ins" id="ins"><div class="wide"><img src="icon-192.png" alt="" width="60" height="60"><div><b>휴대폰에 앱으로 두기</b><p>${IOS?'홈 화면에 먼저 두고 거기서 시작하십시오. 그래야 기록이 한곳에 모입니다.':'홈 화면에서 한 번에 열립니다.'}</p></div>${ask?'<button class="btn" type="button" data-inst>설치하기</button>':`<details><summary class="btn">두는 방법 보기</summary>${how()}</details>`}<button class="no" type="button" data-nins>다음에 하겠습니다</button></div></div>`};
+const ins=()=>{let no=APPED||KAKAO||!(IOS||AND);try{no=no||localStorage.getItem('bible66-ins')}catch{}return no?'':`<div class="ins" id="ins"><div class="wide"><img src="icon-192.png" alt="" width="60" height="60"><div><b>휴대폰에 앱으로 설치하기</b><p>${IOS?'먼저 설치하고 그 앱에서 시작하십시오. 그래야 기록이 한곳에 모입니다.':'홈 화면에서 한 번에 열립니다.'}</p></div>${ask?'<button class="btn" type="button" data-inst>설치하기</button>':'<a class="btn" href="#install">설치하기</a>'}<button class="no" type="button" data-nins>다음에 하겠습니다</button></div></div>`};
 const all=k=>{const x=D.i[k];return `<section class="sh" id="s-${k}"><h2>${x.lab} 전체<small>${k=='ot'?'타나크, 39권':'27권'}</small></h2><a class="all gt" href="#${k}"><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></a></section>`};
 function intro(k){
   const x=D.i[k];document.body.className='b'+x.g;
@@ -121,7 +121,25 @@ async function chap(n,c){
   try{const t=await text(n);if($('ch'))$('ch').innerHTML=vs(t,[n,c,1,t[c-1].length])}catch{if($('ch'))$('ch').innerHTML='<p>본문을 불러오지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.</p>'}}
 function topicsv(){document.body.className='';V.innerHTML=kakao()+`<header class="ti"><div class="in"><h1>주제로 읽기</h1><p>성경을 꿰는 주제와 낱말 ${Object.keys(D.t).length}편</p><input class="fnd" id="fnd" type="search" placeholder="낱말로 찾기" aria-label="주제 찾기" autocomplete="off"></div></header><div class="in" id="vs"></div>`;vlist('')}
 const vlist=q=>{const w=q.replace(/\s/g,''),f=(i)=>(D.t[i].t+D.t[i].p.join('')).replace(/\s/g,'').includes(w);$('vs').innerHTML=(w?[['찾은 글',D.vg.flatMap(g=>g[1]).filter(f)]]:D.vg).map(([t,a])=>`<section class="p"><h2>${esc(t)}</h2>${a.length?tli(a):'<p>찾는 글이 없습니다. 다른 낱말로 찾아 보십시오.</p>'}</section>`).join('')};
-const HOW={ios:`<ol class="stp"><li>사파리에서 이 앱을 엽니다.</li><li>아래쪽(또는 주소창 옆 점 세 개)의 <b>공유</b> 단추를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li></ol><p class="mut">아이폰은 사파리와 홈 화면 앱의 기록이 따로 남습니다. 홈 화면에 둔 다음 그 앱에서 공부를 시작하십시오.</p>`,and:`<ol class="stp"><li>크롬 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>설치</b>를 누릅니다.</li></ol>`,sam:`<ol class="stp"><li>삼성 인터넷 아래쪽 <b>줄 세 개</b>를 누릅니다.</li><li><b>현재 페이지 추가</b>를 누르고 <b>홈 화면</b>을 고릅니다.</li><li><b>추가</b>를 누릅니다.</li></ol>`,pc:`<ol class="stp"><li>크롬이나 엣지에서 이 앱을 엽니다.</li><li>주소창 오른쪽의 <b>설치</b> 그림을 누릅니다. 맥 사파리는 <b>파일</b> 메뉴의 <b>Dock에 추가</b>를 누릅니다.</li></ol>`};
+const IC={sh:'<path d="M12 15V3M8 6.5 12 2.7l4 3.8M8 10H5.2v11h13.6V10H16"/>',dt:'<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g>',vd:'<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></g>',ad:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>',mn:'<path d="M4 6h16M4 12h16M4 18h16"/>'},ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const HOW={ios:`<ol class="ist"><li>아래쪽 <b>공유</b> ${ic('sh')} 단추를 누릅니다.<small>안 보이면 주소창 옆 점 세 개 ${ic('dt')}를 먼저 누르십시오.</small></li><li>목록을 위로 올려 <b>홈 화면에 추가</b> ${ic('ad')}를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누릅니다.<small>「웹 앱으로 열기」가 보이면 켜 둔 채로 누르십시오.</small></li></ol>`,cri:`<ol class="ist"><li>주소창 오른쪽 <b>공유</b> ${ic('sh')} 단추를 누릅니다.</li><li>목록을 위로 올려 <b>홈 화면에 추가</b> ${ic('ad')}를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누릅니다.</li></ol>`,and:`<ol class="ist"><li>크롬 오른쪽 위 점 세 개 ${ic('vd')}를 누릅니다.</li><li><b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)를 누릅니다.</li><li><b>설치</b>를 누릅니다.</li></ol>`,sam:`<ol class="ist"><li>삼성 인터넷 아래쪽 줄 세 개 ${ic('mn')}를 누릅니다.</li><li><b>현재 페이지 추가</b>를 누르고 <b>홈 화면</b>을 고릅니다.</li><li><b>추가</b>를 누릅니다.</li></ol>`,pc:`<ol class="ist"><li>크롬이나 엣지에서 이 앱을 엽니다.</li><li>주소창 오른쪽의 <b>설치</b> 그림을 누릅니다. 맥 사파리는 <b>파일</b> 메뉴의 <b>Dock에 추가</b>를 누릅니다.</li></ol>`};
+/* 설치 화면(#install): 쓰는 휴대폰과 브라우저를 알아보고 그에 맞는 방법 하나를 먼저 보인다. 안드로이드는 크롬의 설치 단추, 아이폰은 홈 화면에 추가(설치 파일로는 넣을 수 없다) */
+let made=false;const APPB=/NAVER\(inapp|; wv\)|DaumApps|Instagram|FBA[NV]|\bLine\//i.test(UA),CHR=AND&&/Chrome\/\d/.test(UA)&&!APPB&&!SAM&&!/EdgA|Whale|OPR|Firefox/.test(UA),CRI=/CriOS/.test(UA),SFI=IOS&&!CRI&&!APPB&&!KAKAO&&/Version\/.*Safari\//.test(UA)||IOS&&/Macintosh/.test(UA)&&!KAKAO;
+const chrome=()=>`intent://${new URL(HOME).host}${new URL(HOME).pathname}?${G?`k=${G.k}&`:''}install#Intent;scheme=https;package=com.android.chrome;end`;
+function instv(){
+  document.body.className='';let m;
+  if(made)m='<p class="big">설치했습니다.</p><p>이 창을 닫고 홈 화면이나 앱 목록에서 「각 권 공부」를 누르십시오. 나타날 때까지 조금 걸릴 수 있습니다.</p>';
+  else if(KAKAO)m='<p>카카오톡 안에서는 설치할 수 없습니다. 휴대폰 인터넷으로 열면 이 화면이 다시 나옵니다.</p><button class="btn f" type="button" data-ext>휴대폰 인터넷으로 열기</button>';
+  else if(ask)m='<button class="btn f" type="button" data-inst>설치하기</button><p class="mut">작은 창이 뜨면 「설치」를 한 번 더 누르십시오.</p>';
+  else if(CHR)m=HOW.and+'<p class="mut">이미 설치하셨으면 홈 화면이나 앱 목록에서 「각 권 공부」를 누르십시오.</p>';
+  else if(AND)m=`<p>크롬으로 열면 설치할 수 있습니다.</p><a class="btn f" href="${chrome()}">크롬으로 열어 설치하기</a>${SAM?`<details class="ot"><summary>크롬이 없으면</summary>${HOW.sam}</details>`:''}`;
+  else if(SFI||CRI)m=HOW[CRI?'cri':'ios']+'<p class="mut">설치한 뒤에는 홈 화면에 생긴 그림으로 들어가 공부를 시작하십시오. 그래야 기록이 한곳에 모입니다.</p>';
+  else if(IOS)m='<p>사파리에서 열어야 설치할 수 있습니다. 주소를 복사해 사파리 주소창에 붙여 넣으십시오.</p><button class="btn f" type="button" data-copy="install">주소 복사하기</button>';
+  else m='<p>휴대폰 카메라로 이 그림을 비추면 휴대폰에서 이 설치 화면이 열립니다.'+(on()?' 개역개정을 여는 번호가 들어 있으니 우리 교회 안에서만 나누어 주십시오.':'')+'</p><div id="qr"></div><h2 style="margin-top:30px">이 컴퓨터에 설치하기</h2>'+HOW.pc;
+  V.innerHTML=`<header class="ti"><div class="in"><h1>앱 설치하기</h1></div></header><div class="in"><section class="p in1"><div class="apn"><img src="icon-192.png" alt="" width="84" height="84"><div><b>성경 각 권 공부</b><span>사천꽃밭교회</span></div></div>${m}</section>${made||KAKAO?'':'<section class="p"><p style="margin-bottom:12px">설치하지 않고 바로 쓰셔도 됩니다.</p><a class="btn l f" href="#home">설치하지 않고 열기</a></section>'}</div>`;
+  if($('qr'))draw(isrl())}
+const isrl=()=>new URL('../bible/',HOME)+(G?`#k=${G.k}&install`:'#install');
+const draw=u=>{try{const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}catch{$('qr').textContent=u}};
 function my(){
   document.body.className='';const f=D.b.filter(b=>cnt(b.n)==5),ing=D.b.filter(b=>cnt(b.n)&&cnt(b.n)<5),t=D.b.reduce((a,b)=>a+cnt(b.n),0),ms=Object.entries(S.m).filter(x=>x[1].trim()).map(([k,x])=>{const [n,j]=k.split('-');return [D.i[n]?n:+n,j,x]}).sort((a,b)=>(+a[0]||0)-(+b[0]||0));const TT={v:'새로 알게 된 것',p:'마음에 남은 구절',j:'예수님께 드리는 한마디'};const at={v:1,p:3,j:4};
   V.innerHTML=`<header class="ti"><div class="in"><h1>내 기록</h1><p>${t}땀을 꿰매고 ${f.length}권을 묶었습니다.</p></div></header><div class="in">
@@ -129,11 +147,11 @@ function my(){
   <section class="p"><h2>성경 본문</h2>${G?`<p style="margin-bottom:12px">공부 화면의 말씀이 ${on()?'개역개정':'개역한글'}으로 나옵니다.</p><button class="btn l f" type="button" data-gt>${on()?'개역한글':'개역개정'}으로 보기</button>`:`<p>지금은 개역한글입니다. 교회에서 받은 QR로 열거나 여는 번호를 적으면 개역개정으로 바뀝니다.</p><form id="gf"><label class="t" for="gn">여는 번호 열두 자리</label><input id="gn" class="kn" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="0000 0000 0000"><button class="btn f">개역개정으로 바꾸기</button><p id="ge" class="ke" role="alert"></p></form>`}</section>
   ${ing.length?`<section class="p"><h2>공부하는 책</h2>${ing.map(b=>`<div class="mm"><a href="#b${b.n}">${esc(b.name)}</a> <span class="mut">${CNT[cnt(b.n)]} 땀</span></div>`).join('')}</section>`:''}
   <section class="p"><h2>적어 둔 글</h2>${ms.length?ms.map(([n,j,x])=>`<div class="mm"><a href="#${D.i[n]?n:`b${n}-${at[j]||5}`}">${esc((D.i[n]?.t)||B(n).name)}</a> <span class="mut">${esc(TT[j]||(D.i[n]||B(n)).ask[+j[1]]||'')}</span><p>${esc(x)}</p></div>`).join(''):'<p class="mut">공부하면서 적은 글이 여기에 모입니다.</p>'}</section>
-  <section class="p" id="inst"><h2>${IOS||AND?'홈 화면에 두기':'이 컴퓨터에 설치하기'}</h2>${APPED?'<p>이미 앱으로 열려 있습니다.</p>':ask?'<button class="btn f" type="button" data-inst>설치하기</button>':how()}</section>
+  <section class="p" id="inst"><h2>${IOS||AND?'휴대폰에 앱으로 설치하기':'휴대폰이나 컴퓨터에 설치하기'}</h2>${APPED?'<p>이미 앱으로 열려 있습니다.</p>':ask?'<button class="btn f" type="button" data-inst>설치하기</button>':'<a class="btn f" href="#install">설치하기</a>'}</section>
   <section class="p"><h2>다른 분께 알려 주기</h2><p style="margin-bottom:12px">휴대폰 카메라로 이 그림을 비추면 앱이 열립니다.${on()?' 개역개정을 여는 번호가 들어 있으니 우리 교회 안에서만 나누어 주십시오.':''}</p><div id="qr"></div><div class="two"><button class="btn l" type="button" data-copy>앱 주소 복사하기</button></div></section>
   <section class="p"><h2>기록 옮기기</h2><p class="mut" style="margin-bottom:12px">기록은 이 기기에만 있습니다. 휴대폰을 바꿀 때는 파일로 저장해 새 휴대폰에서 불러오십시오.</p><div class="two"><button class="btn l" type="button" data-exp>기록 저장하기</button><button class="btn l" type="button" data-imp>기록 불러오기</button></div><input type="file" id="imp" accept=".json,application/json" hidden></section>
   <p class="src">사천꽃밭교회 「성경 각 권 공부」. 공부 내용은 교회에서 쓰려고 새로 쓴 글입니다. ${on()?'공부 화면의 말씀은 성경전서 개역개정판이며 저작권은 대한성서공회에 있습니다.':'강의 글에 짧게 인용한 말씀은 개역개정입니다.'} 책을 쓴 때와 쓴 사람은 학자마다 의견이 다를 수 있습니다. ${on()?'장 전체':'본문'}은 성경전서 개역한글판입니다. 책의 큰 그림과 주제 글은 바이블프로젝트(BibleProject)가 다룬 주제와 순서를 참고해 새로 쓴 것이며, 이 앱은 바이블프로젝트가 만든 것이 아닙니다.</p></div>`;
-  try{const q=qrcode(0,'M');q.addData(on()?surl():HOME);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}catch{$('qr').textContent=HOME}}
+  draw(on()?surl():HOME)}
 /* 자료 받기: 개역개정이 든 파일이라 잠가 두었다. 여는 번호가 든 링크로 열거나 번호를 적으면 이 기기에서 풀어 저장한다 */
 let L,CK,busy=false;const KN='bible66-key',mb=z=>z<1048576?Math.max(1,Math.round(z/1024))+'KB':(z/1048576).toFixed(z<10485760?1:0)+'MB',hx=h=>Uint8Array.from(h.match(/../g),x=>parseInt(x,16));
 const kget=()=>{try{return localStorage.getItem(KN)||''}catch{return ''}};
@@ -181,9 +199,9 @@ function getv(){
 /* 길 */
 let first=true;
 function route(){
-  Reader.stop();let h=location.hash.slice(1);const gk=/^get-(\d{12})$/.exec(h);if(gk){try{if(kget()!=gk[1]){localStorage.setItem(KN,gk[1]);CK=null}}catch{}if(!KAKAO)history.replaceState(null,'','#get')}if(gk)h='get';const m=/^b(\d+)(?:-(c?)(\d+))?$/.exec(h),tp=/^t(\d+)$/.exec(h),wl=/^(?:b([1-9]|[1-5]\d|6[0-6])|(ot|nt))-l$/.exec(h);let tab='home';
+  Reader.stop();let h=location.hash.slice(1);const gk=/^get-(\d{12})$/.exec(h);if(gk){try{if(kget()!=gk[1]){localStorage.setItem(KN,gk[1]);CK=null}}catch{}if(!KAKAO)history.replaceState(null,'','#get')}if(gk)h='get';if(h=='install'&&APPED){history.replaceState(null,'',location.pathname+location.search);h=''}const m=/^b(\d+)(?:-(c?)(\d+))?$/.exec(h),tp=/^t(\d+)$/.exec(h),wl=/^(?:b([1-9]|[1-5]\d|6[0-6])|(ot|nt))-l$/.exec(h);let tab='home';
   if(m&&m[1]>=1&&m[1]<=66){const n=+m[1];if(!m[3])book(n);else if(m[2])chap(n,+m[3]);else if(m[3]>=1&&m[3]<=5)step(n,m[3]-1);else book(n)}
-  else if(wl)whole(wl[1]||wl[2]);else if(D.i[h])intro(h);else if(h=='topics'||h=='videos'){topicsv();tab='topics'}else if(tp&&D.t[tp[1]]){topicv(+tp[1]);tab='topics'}else if(h=='get'){getv();tab='my'}else if(/^get-(\d{1,2}|ot|nt)$/.test(h)){const b=h.slice(4);tab='my';if(!CK||!L)getv();else if(L.i.some(x=>x.k=='img'&&x.b==b))picv(b);else getv()}else if(h=='my'){my();tab='my'}else home();
+  else if(wl)whole(wl[1]||wl[2]);else if(D.i[h])intro(h);else if(h=='topics'||h=='videos'){topicsv();tab='topics'}else if(tp&&D.t[tp[1]]){topicv(+tp[1]);tab='topics'}else if(h=='install'){instv();tab='my'}else if(h=='get'){getv();tab='my'}else if(/^get-(\d{1,2}|ot|nt)$/.test(h)){const b=h.slice(4);tab='my';if(!CK||!L)getv();else if(L.i.some(x=>x.k=='img'&&x.b==b))picv(b);else getv()}else if(h=='my'){my();tab='my'}else home();
   document.querySelectorAll('#nav a').forEach(a=>a.dataset.t==tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const wi=wl&&wl[2],b=m&&D.b[m[1]-1]||wl&&wl[1]&&B(wl[1]);if(wi)h=wi;document.title=(b?b.name+' - ':D.i[h]?D.i[h].t+' - ':'')+'성경 각 권 공부';document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue(b||D.i[h]?'--bk':'--wall').trim()||'#1D4A78';
   scrollTo(0,0);if(!first)V.focus({preventScroll:true});first=false}
@@ -207,9 +225,9 @@ V.addEventListener('click',e=>{
   else if(d.send)send([PIC[d.send].F]);
   else if(d.many)many(PIC.filter(p=>p.g==d.many).map(p=>p.F),`${PB.n.slice(0,-7)}_${d.many}_그림`);
   else if('kshare' in d)copy(`[성경 각 권 공부 자료]\n${new URL('../bible/',HOME)}#get-${kget()}`,'복사했습니다. 카톡에 붙여 넣으십시오');
-  else if('copy' in d)copy(on()?surl():HOME,'앱 주소를 복사했습니다');
+  else if('copy' in d)copy(d.copy?isrl():on()?surl():HOME,'앱 주소를 복사했습니다');
   else if('gt' in d){G.off=on()?1:0;gsave();gq();const y=scrollY;my();scrollTo(0,y);msg(on()?'개역개정으로 바꾸었습니다':'개역한글로 바꾸었습니다')}
-  else if('ext' in d)location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);
+  else if('ext' in d){const u=new URL(location.href);if(G&&!/[?&]k=/.test(u.search))u.search='?k='+G.k;location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u)}
   else if('inst' in d)ask?.prompt();
   else if('nins' in d){try{localStorage.setItem('bible66-ins','1')}catch{}document.getElementById('ins')?.remove()}
   else if('exp' in d){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:KEY,s:S})],{type:'application/json'}));a.download='성경각권공부_내기록.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
@@ -220,7 +238,7 @@ V.addEventListener('change',async e=>{const t=e.target;if(t.dataset.c){S.c[t.dat
 V.addEventListener('submit',async e=>{if(e.target.id=='gf'){e.preventDefault();const n=$('gn').value.replace(/\D/g,''),p=$('ge');if(n.length!=12)return p.textContent='숫자 열두 자리를 적어 주십시오.';p.textContent='여는 중입니다.';try{if(await gopen(n)){G.off=0;gsave();gq();if(location.hash=='#my')my();msg('개역개정으로 바꾸었습니다')}else p.textContent='번호가 맞지 않습니다. 다시 확인해 주십시오.'}catch{p.textContent='받지 못했습니다. 인터넷을 확인하고 다시 눌러 주십시오.'}return}
   if(e.target.id!='kf')return;e.preventDefault();const n=$('kn').value.replace(/\D/g,''),p=$('ke');if(n.length!=12)return p.textContent='숫자 열두 자리를 적어 주십시오.';p.textContent='여는 중입니다.';try{if(await unlock(n)){if(location.hash.startsWith('#get'))route()}else p.textContent='번호가 맞지 않습니다. 다시 확인해 주십시오.'}catch{p.textContent='자료를 열지 못했습니다. 인터넷을 확인하고 다시 눌러 주십시오.'}});
 addEventListener('hashchange',route);
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(location.hash=='#my')my();const i=document.getElementById('ins');if(i)i.outerHTML=ins()});addEventListener('appinstalled',()=>{ask=null;document.getElementById('ins')?.remove();msg('설치했습니다')});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(location.hash=='#my')my();if(location.hash=='#install')instv();const i=document.getElementById('ins');if(i)i.outerHTML=ins()});addEventListener('appinstalled',()=>{ask=null;made=true;if(location.hash=='#install')instv();document.getElementById('ins')?.remove();msg('설치했습니다')});
 fetch('books.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async d=>{D=d;await gstart();gq();$('wait').remove();$('nav').hidden=false;route()}).catch(()=>{$('wait').textContent='책장을 열지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.'});
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

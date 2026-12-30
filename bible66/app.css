@@ -116,3 +116,8 @@ label.t{display:block;font-weight:700;line-height:1.6;margin-top:20px}
 .py{list-style:none;padding:0}.py li{padding:14px 0;border-bottom:1px solid var(--line)}.py h3{margin:0}.py a{color:var(--mut)}.nl{display:inline-block;margin-top:10px;padding:8px 0;color:#fff;font-weight:700;text-underline-offset:4px}
 [id^=w]{scroll-margin-top:70px}
 .jw .in{display:flex;padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}.jw a{flex:1;padding:10px 0;text-align:center}
+
+/* 설치 화면 */
+.apn{display:flex;align-items:center;gap:18px;margin-bottom:24px}.apn img{border-radius:20px;display:block;flex:none}.apn b{display:block;font:400 1.75em/1.25 S,serif}.apn span{color:var(--mut)}.in1>p{line-height:1.6;margin-bottom:14px}.in1>.btn+.mut{margin-top:12px}.in1 .big{font-weight:700;font-size:1.25em}
+.ist{list-style:none;padding:0;margin:0 0 18px;counter-reset:a}.ist li{counter-increment:a;position:relative;padding:15px 0 15px 54px;line-height:1.55;border-bottom:1px solid var(--line)}.ist li:before{content:counter(a);position:absolute;left:0;top:12px;width:38px;height:38px;border-radius:50%;background:var(--main);color:#fff;font-weight:700;display:grid;place-content:center}.ist small{display:block;font-size:.9em;color:var(--mut);margin-top:3px}
+.ic{width:1.35em;height:1.35em;vertical-align:-.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin:0 .1em}.ot{margin-top:14px}.ot summary{min-height:48px;display:flex;align-items:center;font-weight:700;color:var(--main);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
