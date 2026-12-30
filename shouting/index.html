@@ -11,7 +11,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="말씀 샤우팅">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -71,8 +70,9 @@ h2{font-size:20px;margin:34px auto 10px}
 .rec #modes,.rec .side,.rec header{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.rec #meter{display:block}}
 @media (max-height:640px){#dock{padding:10px 0 8px}#rec{width:76px;height:76px}#head{margin-top:0}}
-#inapp{background:var(--on);color:var(--f);border-radius:14px;padding:12px 14px 4px;margin:4px auto 12px;font-weight:600;line-height:1.4}
-#inapp button{text-decoration:underline;text-underline-offset:3px;min-height:44px;font-weight:700}
+#inapp,#put{background:var(--on);color:var(--f);border-radius:14px;padding:12px 14px 4px;margin:4px auto 12px;font-weight:600;line-height:1.4}
+#put{display:flex;align-items:center;gap:18px;padding-block:4px}#put[hidden]{display:none}#put span{flex:1}
+#inapp button,#put button{text-decoration:underline;text-underline-offset:3px;min-height:44px;font-weight:700}
 #done{position:absolute;inset:auto 0 0;background:var(--bg);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 20px 16px;transform:translateY(105%);visibility:hidden;transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s .24s;max-width:none!important}
 #done.on{transform:none;visibility:visible;transition-delay:0s}
 #done>*{max-width:640px;margin-inline:auto}
@@ -94,6 +94,7 @@ h2{font-size:20px;margin:34px auto 10px}
     <button class="nav" id="next" aria-label="다음 말씀"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
   </header>
   <div id="inapp" hidden>카톡 안에서 열린 화면에서는 녹음과 보내기가 안 될 수 있습니다. <button id="out">크롬·사파리로 열기</button></div>
+  <div id="put" hidden><span>홈 화면에 앱으로 두기</span><button id="putGo">두는 법</button><button id="putNo">닫기</button></div>
   <div id="head"><div id="theme"></div><h1 id="ref"></h1></div>
   <div id="box" tabindex="0"><p id="verse"></p></div>
   <div id="modes" role="group" aria-label="가리며 외우기">
@@ -178,12 +179,13 @@ label.plain:focus-within{outline:3px solid var(--ink);outline-offset:2px}
   </ol>
   <h2>성경 본문</h2>
   <p class="note" id="ver"></p>
-  <label class="plain">개역개정 글 파일(txt) 불러오기<input class="vh" type="file" id="gae" accept=".txt,text/plain" multiple></label>
-  <button class="plain" id="krv" hidden>개역한글로 되돌리기</button>
+  <label class="plain" id="gaeL">개역개정 글 파일(txt) 불러오기<input class="vh" type="file" id="gae" accept=".txt,text/plain" multiple></label>
+  <button class="plain" id="krv" hidden>개역한글로 보기</button>
   <div id="home"><h2>휴대폰 첫 화면에 두기</h2>
   <button class="plain" id="install" hidden>앱으로 설치하기</button>
-  <p style="margin-top:0">아이폰은 사파리 아래쪽 공유 단추를 누르고 「홈 화면에 추가」를 고릅니다. 안드로이드는 크롬 오른쪽 위 점 세 개를 누르고 「홈 화면에 추가」를 고릅니다.</p></div>
-  <small>본문: 성경전서 개역한글판(대한성서공회, 1961). 글꼴: Noto Serif KR(SIL OFL 1.1). 녹음 변환: lamejs(LGPL 3.0). 녹음한 목소리는 이 기기 밖으로 저절로 나가지 않습니다.</small>
+  <p style="margin-top:0" id="homeIos">아이폰은 사파리의 공유 단추를 누르고 「홈 화면에 추가」를 고릅니다. 사파리에서 한 녹음은 홈 화면 앱으로 옮겨지지 않으니 먼저 두고 시작해 주세요.</p>
+  <p style="margin-top:0" id="homeAnd">안드로이드는 크롬 오른쪽 위 점 세 개를 누르고 「홈 화면에 추가」를 고릅니다. 삼성 인터넷은 메뉴(줄 세 개)에서 「현재 페이지 추가」, 「홈 화면」을 차례로 고릅니다.</p></div>
+  <small>본문: 성경전서 개역개정판, 개역한글판(대한성서공회). 글꼴: Noto Serif KR(SIL OFL 1.1). 녹음 변환: lamejs(LGPL 3.0). 녹음한 목소리는 이 기기 밖으로 저절로 나가지 않습니다.</small>
 </section>
 
 </main>

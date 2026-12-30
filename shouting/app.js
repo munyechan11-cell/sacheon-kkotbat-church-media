@@ -1,4 +1,4 @@
-/* 말씀 샤우팅. 자료는 verses.js, 녹음 변환은 lamejs.iife.js. 인터넷으로 보내거나 받는 것이 없다 */
+/* 말씀 샤우팅. 자료는 verses.js, 녹음 변환은 lamejs.iife.js. 개역개정은 잠긴 data.bin에 있고 QR 주소의 열쇠(?k=)로만 열린다. 열쇠를 이 저장소에 적지 말 것 */
 const $ = id => document.getElementById(id);
 const BOOK = '창세기 출애굽기 레위기 민수기 신명기 여호수아 사사기 룻기 사무엘상 사무엘하 열왕기상 열왕기하 역대상 역대하 에스라 느헤미야 에스더 욥기 시편 잠언 전도서 아가 이사야 예레미야 예레미야애가 에스겔 다니엘 호세아 요엘 아모스 오바댜 요나 미가 나훔 하박국 스바냐 학개 스가랴 말라기 마태복음 마가복음 누가복음 요한복음 사도행전 로마서 고린도전서 고린도후서 갈라디아서 에베소서 빌립보서 골로새서 데살로니가전서 데살로니가후서 디모데전서 디모데후서 디도서 빌레몬서 히브리서 야고보서 베드로전서 베드로후서 요한일서 요한이서 요한삼서 유다서 요한계시록'.split(' ');
 const ABBR = '창 출 레 민 신 수 삿 룻 삼상 삼하 왕상 왕하 대상 대하 스 느 에 욥 시 잠 전 아 사 렘 애 겔 단 호 욜 암 옵 욘 미 나 합 습 학 슥 말 마 막 눅 요 행 롬 고전 고후 갈 엡 빌 골 살전 살후 딤전 딤후 딛 몬 히 약 벧전 벧후 요일 요이 요삼 유 계'.split(' ');
@@ -17,8 +17,9 @@ const LS = { get(k, d) { try { const v = localStorage.getItem('shout.' + k); ret
 const dayNo = d => { const m = d.getMonth(), k = Math.min(d.getDate(), DAYS[m]); return DAYS.slice(0, m).reduce((a, b) => a + b, 0) + k; };   // 2월 29일은 28일 말씀
 const dateOf = n => { let m = 0; while (n > DAYS[m]) n -= DAYS[m++]; return [m + 1, n]; };
 const today = () => dayNo(new Date());
-let gae = LS.get('gae', null), done = LS.get('done', {}), size = LS.get('size', 0), mode = 0, cur = 0, wasToday = today();
-const V = n => { const [t, b, c, v, e, x] = VERSES[n - 1]; return { n, t, b, c, v, e, x: gae?.[n] || x, own: !!gae?.[n] }; };
+const GV = '1';                                        // data.bin의 본문을 고치면 올린다
+let key = '', krv = LS.get('krv', 0), gae = LS.get('gae', null), done = LS.get('done', {}), size = LS.get('size', 0), mode = 0, cur = 0, wasToday = today();
+const V = n => { const [t, b, c, v, e, x] = VERSES[n - 1]; return { n, t, b, c, v, e, x: (!krv && gae?.[n]) || x, own: !krv && !!gae?.[n] }; };
 const ref = v => `${BOOK[v.b - 1]} ${v.c}${v.b === 19 ? '편' : '장'} ${v.v}${v.e > v.v ? '-' + v.e : ''}절`;
 const clock = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -189,7 +190,7 @@ async function keep(f) {                             // 공유 창이 없는 기
   } catch { toast('저장하지 못했습니다. 다시 눌러 주세요.'); }
 }
 $('text').onclick = async () => {
-  const v = V(cur), [m, d] = dateOf(cur), here = !inClaude && !app && location.protocol === 'https:' ? `\n\n${location.origin}${location.pathname}#${cur}` : '';
+  const v = V(cur), [m, d] = dateOf(cur), here = !inClaude && !app && location.protocol === 'https:' ? `\n\n${location.origin}${location.pathname}${key ? '?k=' + key : ''}#${cur}` : '';
   const text = `[말씀 샤우팅] ${m}월 ${d}일\n${ref(v)}\n\n${v.x}\n(${v.own ? '개역개정' : '개역한글'})${here}`;
   if (app) return app.shareText(text);
   if (!inClaude && touch && navigator.share) { try { return await navigator.share({ text }); } catch (e) { if (e.name === 'AbortError') return; } }
@@ -239,11 +240,11 @@ function drawList() {
 function drawSet() {
   for (const b of $('size').children) b.setAttribute('aria-pressed', +b.dataset.s === size);
   const k = gae ? Object.keys(gae).length : 0;
-  $('ver').textContent = !k ? '지금은 개역한글입니다. 가지고 계신 개역개정 글 파일을 불러오면 365구절이 개역개정으로 바뀝니다. 불러온 본문은 이 기기에만 저장됩니다.' : k === 365 ? '지금은 개역개정입니다. 이 기기에서만 그렇게 보입니다.' : `${k}구절이 개역개정으로 바뀌었고, 나머지는 개역한글입니다. 빠진 책의 파일을 더 불러올 수 있습니다.`;
-  $('krv').hidden = !k;
+  $('ver').textContent = krv && k ? '지금은 개역한글입니다.' : !k ? key ? '개역개정 본문을 아직 받지 못했습니다. 인터넷에 연결하고 앱을 다시 열어 주세요.' : '지금은 개역한글입니다. 가지고 계신 개역개정 글 파일을 불러오면 365구절이 개역개정으로 바뀝니다. 불러온 본문은 이 기기에만 저장됩니다.' : k === 365 ? '지금은 개역개정입니다.' : `${k}구절이 개역개정으로 바뀌었고, 나머지는 개역한글입니다. 빠진 책의 파일을 더 불러올 수 있습니다.`;
+  $('krv').hidden = !k; $('krv').textContent = krv ? '개역개정으로 보기' : '개역한글로 보기'; $('gaeL').hidden = !!key;
 }
 $('size').onclick = e => { const b = e.target.closest('button'); if (!b) return; size = +b.dataset.s; LS.set('size', size); drawSet(); };
-$('krv').onclick = () => { gae = null; LS.set('gae', null); drawSet(); show(cur); toast('개역한글로 되돌렸습니다.'); };
+$('krv').onclick = () => { krv = krv ? 0 : 1; LS.set('krv', krv); drawSet(); show(cur); toast(krv ? '개역한글로 바꿨습니다.' : '개역개정으로 바꿨습니다.'); };
 /* 한 줄이 ‘요3:16 본문’ 꼴인 글 파일을 읽는다. 절 번호 없는 줄(요3:본문)은 바로 앞 절의 뒷부분이다 */
 function readBible(txt, all) {
   const clean = s => s.replace(/<[^>]*>/g, ' ').replace(/([가-힣.,])\d+\)/g, '$1').replace(/\s+/g, ' ').trim(); let at = null, k = 0;
@@ -263,16 +264,46 @@ $('gae').onchange = async e => {
   const g = { ...(gae || {}) }; let got = 0;
   for (let n = 1; n <= 365; n++) { const [, b, c, v, z] = VERSES[n - 1], p = []; for (let i = v; i <= z; i++) { const s = all[`${b}.${c}.${i}`]; if (s && s !== p.at(-1)) p.push(s); } if (p.length && all[`${b}.${c}.${z}`]) { g[n] = p.join(' '); got++; } }
   if (!got) return toast('이 파일에는 365구절에 해당하는 말씀이 없습니다.', 5000);
-  gae = g; LS.set('gae', g); drawSet(); show(cur); toast(`${got}구절을 개역개정으로 바꿨습니다.`);
+  gae = g; krv = 0; LS.set('krv', 0); LS.set('gae', g); drawSet(); show(cur); toast(`${got}구절을 개역개정으로 바꿨습니다.`);
 };
-let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; });
-$('install').onclick = async () => { await ask?.prompt(); $('install').hidden = true; };
+let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; $('putGo').textContent = '설치하기'; });
+const install = async () => { const a = ask; ask = null; $('install').hidden = true; $('putGo').textContent = '두는 법'; await a.prompt(); if ((await a.userChoice).outcome === 'accepted') $('put').hidden = true; };
+$('install').onclick = () => ask && install();
+/* 처음 연 휴대폰에 홈 화면에 두라고 한 번 권한다 */
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+const alone = navigator.standalone || matchMedia('(display-mode:standalone)').matches;
+$('put').hidden = !!app || inClaude || alone || !touch || /KAKAOTALK/i.test(navigator.userAgent) || !!LS.get('put', 0);
+$('putGo').onclick = () => { if (ask) return install(); go('set'); $('home').scrollIntoView(); };
+$('putNo').onclick = () => { $('put').hidden = true; LS.set('put', 1); };
+$(ios ? 'homeAnd' : 'homeIos').hidden = touch;
+/* 아이폰은 매니페스트가 있으면 홈 화면에 둘 때 열쇠가 든 주소를 버리므로 붙이지 않는다 */
+if (!ios) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); }
+
+/* ── 개역개정 열기: 소금 16 + 초깃값 12 + AES-GCM ── */
+async function unlock() {
+  const q = new URLSearchParams(location.search).get('k'); key = q || LS.get('key', '');
+  if (!key || app || inClaude) return;
+  if (!q) history.replaceState(null, '', '?k=' + key + location.hash);
+  if (gae && LS.get('gv', '') === GV && LS.get('key', '') === key) return;
+  if (!gae) $('box').style.visibility = 'hidden';
+  try {
+    const r = await fetch('data.bin'); if (!r.ok) throw Error(r.status);
+    const b = new Uint8Array(await r.arrayBuffer()), S = crypto.subtle, m = await S.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveKey']);
+    const k = await S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b.slice(0, 16), iterations: 6e5 }, m, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    gae = JSON.parse(new TextDecoder().decode(await S.decrypt({ name: 'AES-GCM', iv: b.slice(16, 28) }, k, b.slice(28))));
+    LS.set('gae', gae); LS.set('gv', GV); LS.set('key', key);
+    if (phase === 'idle' && !$('done').classList.contains('on')) show(cur); if (page !== 'today') go(page);
+  } catch (e) {
+    if (e.name === 'OperationError') { key = LS.get('key', ''); if (key === q) key = ''; toast('주소의 열쇠가 맞지 않습니다. QR을 다시 찍어 주세요.', 6000); }
+    else if (!gae) { toast('개역개정 본문을 받지 못해 개역한글로 보입니다. 인터넷에 연결되면 다시 받습니다.', 6000); addEventListener('online', unlock, { once: true }); }
+  } finally { $('box').style.visibility = ''; }
+}
 
 /* ── 시작 ── */
 if (/KAKAOTALK/i.test(navigator.userAgent)) { $('inapp').hidden = false; $('out').onclick = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); }; }
 const fromHash = () => { const n = +location.hash.slice(1); return n >= 1 && n <= 365 ? n : 0; };
 addEventListener('hashchange', () => { if (fromHash()) { go('today'); show(fromHash()); } });
-show(fromHash() || today());
+show(fromHash() || today()); unlock();
 if (app) {                                           // 설치 앱: 공유 창을 거치지 않고 카톡의 방 고르기로 바로 간다
   $('home').hidden = true; $('how2').textContent = '「카톡방으로 보내기」를 누르면 카카오톡이 열립니다.'; $('how3').textContent = '올릴 방을 고르고 보냅니다.';
   window.appSpoken = () => { $('hearT').textContent = '들어보기'; }; window.appToast = s => toast(s, 5000);
