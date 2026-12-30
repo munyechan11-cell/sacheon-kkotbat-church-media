@@ -120,7 +120,6 @@ function my(){
   <section class="p" id="inst"><h2>${IOS||AND?'홈 화면에 두기':'이 컴퓨터에 설치하기'}</h2>${APPED?'<p>이미 앱으로 열려 있습니다.</p>':ask?'<button class="btn f" type="button" data-inst>설치하기</button>':how()}</section>
   <section class="p"><h2>다른 분께 알려 주기</h2><p style="margin-bottom:12px">휴대폰 카메라로 이 그림을 비추면 앱이 열립니다.</p><div id="qr"></div><div class="two"><button class="btn l" type="button" data-copy>앱 주소 복사하기</button></div></section>
   <section class="p"><h2>기록 옮기기</h2><p class="mut" style="margin-bottom:12px">기록은 이 기기에만 있습니다. 휴대폰을 바꿀 때는 파일로 저장해 새 휴대폰에서 불러오십시오.</p><div class="two"><button class="btn l" type="button" data-exp>기록 저장하기</button><button class="btn l" type="button" data-imp>기록 불러오기</button></div><input type="file" id="imp" accept=".json,application/json" hidden></section>
-  <section class="p"><h2>인도자 자료</h2><p style="margin-bottom:12px">모임을 이끄는 분이 쓰는 PPT, PDF, 그림입니다. 여는 번호가 있어야 합니다.</p><a class="btn l f" href="#get">인도자 자료 열기</a></section>
   <p class="src">사천꽃밭교회 「성경 각 권 공부」. 공부 내용은 교회에서 쓰려고 새로 쓴 글입니다. 강의 글에 짧게 인용한 말씀은 개역개정입니다. 책을 쓴 때와 쓴 사람은 학자마다 의견이 다를 수 있습니다. 본문은 성경전서 개역한글판입니다. 책의 큰 그림과 주제 글은 바이블프로젝트(BibleProject)가 다룬 주제와 순서를 참고해 새로 쓴 것이며, 이 앱은 바이블프로젝트가 만든 것이 아닙니다.</p></div>`;
   try{const q=qrcode(0,'M');q.addData(HOME);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}catch{$('qr').textContent=HOME}}
 /* 자료 받기: 개역개정이 든 파일이라 잠가 두었다. 여는 번호가 든 링크로 열거나 번호를 적으면 이 기기에서 풀어 저장한다 */
@@ -157,7 +156,7 @@ const dl=(x,t)=>`<button type="button" data-get="${L.i.indexOf(x)}" aria-label="
 const rows=a=>a.map(x=>`<li><span><b>${esc(x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</span>${dl(x,'받기')}</li>`).join('');
 const pair=b=>{const f=k=>L.i.find(x=>x.k==k&&x.b==b);const g=f('img');return dl(f('ppt'),'PPT')+dl(f('pdf'),'PDF')+`<button type="button" data-pic="${b}" aria-label="${esc(g.t)} 그림 보기">그림<small>${g.c}장</small></button>`};
 function getv(){
-  document.body.className='';const top=`${kakao()}<header class="ti"><div class="in">${bar(null,'#my','내 기록')}<h1>인도자 자료</h1><p>모임을 이끄는 분이 쓰는 PPT와 PDF입니다.</p></div></header>`;
+  document.body.className='';const top=`${kakao()}<header class="ti"><div class="in">${bar(null,'#home','책장')}<h1>인도자 자료</h1><p>모임을 이끄는 분이 쓰는 PPT와 PDF입니다.</p></div></header>`;
   if(!CK||!L){V.innerHTML=top+`<div class="in"><section class="p"><h2>여는 번호를 적으십시오</h2><p>교회에서 받은 자료 링크로 열면 번호를 적지 않아도 됩니다.</p><form id="kf"><label class="t" for="kn">여는 번호 열두 자리</label><input id="kn" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="0000 0000 0000"><button class="btn f">자료 열기</button><p id="ke" role="alert"></p></form></section></div>`;
     if(kget()&&!CK){$('ke').textContent='자료를 여는 중입니다.';unlock(kget()).then(o=>{if(!o)try{localStorage.removeItem(KN)}catch{}if(location.hash.startsWith('#get'))route()}).catch(()=>{if($('ke'))$('ke').textContent='자료를 열지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.'})}return}
   const k=t=>L.i.filter(x=>x.k==t),A=L.i.filter(x=>x.k!='img'),sum=(a,q)=>a.reduce((s,x)=>s+x[q],0),z=sum(A,'z'),I=k('img');

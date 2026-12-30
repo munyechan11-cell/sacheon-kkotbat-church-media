@@ -1,5 +1,5 @@
 /* 책장과 글꼴은 설치할 때, 성경 본문은 한 번 연 책부터 차례로 기기에 담아 인터넷 없이도 열린다. 영상은 인터넷이 있어야 한다 */
-const C="bible66-77d38dd8",T="bible66-text-1",F=["./", "app.css", "app.js", "books.json", "g500.woff2", "g500l.woff2", "g700.woff2", "g700l.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "qrcode.js", "song.woff2", "songl.woff2", "tts.js"];
+const C="bible66-a878db69",T="bible66-text-1",F=["./", "app.css", "app.js", "books.json", "g500.woff2", "g500l.woff2", "g700.woff2", "g700l.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "qrcode.js", "song.woff2", "songl.woff2", "tts.js"];
 addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))).then(()=>skipWaiting())));
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("bible66-")&&x!==C&&x!==T).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
