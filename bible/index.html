@@ -27,7 +27,7 @@ a{display:block;background:#F6F3EC;color:#1B2430;font-weight:700;font-size:22px;
 <p id="t">앱이 저절로 열리지 않으면 위 단추를 눌러 주십시오.</p>
 <script>
 /* 카카오톡 안에서는 휴대폰 인터넷(크롬, 사파리)으로 넘기고, 다른 곳에서는 바로 앱으로 간다. 뒤에 #b1 같은 책 번호를 붙이면 그 책이 열린다 */
-var h=/^#(b\d+(-c?\d+)?|ot|nt|videos|get(-\d{12})?)$/.test(location.hash)?location.hash:"",u=new URL("../bible66/"+h,location.href).href,g=document.getElementById("go");
+var h=/^#(b\d+(-(c?\d+|l))?|(ot|nt)(-l)?|videos|get(-\d{12})?)$/.test(location.hash)?location.hash:"",u=new URL("../bible66/"+h,location.href).href,g=document.getElementById("go");
 if(/KAKAOTALK/i.test(navigator.userAgent)){g.href="kakaotalk://web/openExternal?url="+encodeURIComponent(u);addEventListener("load",function(){setTimeout(function(){location.href=g.href},150)})}else{g.href=u;location.replace(u)}
 </script>
 </body>
