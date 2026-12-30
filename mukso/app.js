@@ -49,7 +49,7 @@ function home(){
   const l=b.L[ni],id=l[0];
   $('td').innerHTML=`<p class="ref">${E(l[1])}</p><h2>${E(l[2])}</h2><p class="key sc" id="kv"></p>
    <button class="btn" data-o="${E(id)}">${n&&S.done[w[n-1]].d==ymd()?'한 편 더 공부하기':'오늘 공부 시작하기'}</button><p class="mut" style="margin:14px 0 0">${say}</p>
-   <div class="sec"><h3>${E(b.name)} 진도</h3><div class="bar"><b style="width:${cnt/b.L.length*100}%"></b></div><p class="mut" style="margin:0">${b.L.length}편 가운데 ${cnt}편 마침, 남은 공부는 ${Math.ceil(up.length/5)}주 분량입니다.</p></div><div class="sec"><button class="btn g" data-go="ins">설치와 기록 옮기기</button></div>`;
+   <div class="sec"><h3>${E(b.name)} 진도</h3><div class="bar"><b style="width:${cnt/b.L.length*100}%"></b></div><p class="mut" style="margin:0">${b.L.length}편 가운데 ${cnt}편 마침, 남은 공부는 ${Math.ceil(up.length/5)}주 분량입니다.</p></div><div class="sec"><button class="btn g" data-go="ins">앱 내려받기와 기록 옮기기</button></div>`;
   getLesson(id).then(x=>{const k=$('kv');if(k&&x)k.textContent=x.v[x.k][2]}).catch(()=>{});
 }
 
@@ -99,15 +99,18 @@ const HOW={ios:`<ol><li>사파리 아래쪽(또는 주소창 옆 점 세 개)의
   win:`<ol><li>크롬이나 엣지에서 엽니다.</li><li>주소창 오른쪽 끝의 <b>설치</b> 단추를 누릅니다.</li><li>시작 메뉴에서 <b>묵상 공부</b>를 엽니다.</li></ol>`,
   mac:`<ol><li>크롬이면 주소창 오른쪽 끝의 <b>설치</b> 단추를 누릅니다.</li><li>사파리면 위쪽 메뉴의 <b>파일 > Dock에 추가</b>를 누릅니다.</li><li>Dock이나 응용 프로그램에서 <b>묵상 공부</b>를 엽니다.</li></ol>`},NAMES={ios:'아이폰',and:'안드로이드폰',win:'윈도우',mac:'맥'};
 /* 다른 기기에서 그대로 열리는 주소. 개역개정 열쇠는 이 기기에 저장된 것만 쓰고, 이 파일에는 적지 않는다 */
-const myUrl=()=>location.origin+location.pathname+(S.k?'#k='+S.k:'');
+const myUrl=()=>location.origin+location.pathname+'#'+(hashKey||S.k?'k='+(hashKey||S.k)+'&':'')+'get';
 const qrSvg=t=>{const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;return `<svg viewBox="-4 -4 ${n+8} ${n+8}" role="img" aria-label="다른 기기에서 여는 QR 코드" shape-rendering="crispEdges" style="display:block;width:100%;max-width:260px;background:#fff;border-radius:14px"><path fill="#000" d="${d}"/></svg>`};
 let getting=false,why='';
 const keyOf=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16);
+/* 주소 끝의 #k=열쇠, 내려받기 화면을 바로 여는 get. 홈 화면에 추가할 때 남지 않도록 get만 지운다 */
+const hashKey=keyOf((/^#k=([^&]+)/.exec(location.hash)||[])[1]),GET=/^#(k=[^&]+&)?get$/.test(location.hash);if(GET)history.replaceState(null,'',location.pathname+location.search+(hashKey?'#k='+hashKey:''));
 /* 잠긴 자료(data.bin)를 받아 열쇠로 연다. 앞 16바이트 소금, 12바이트 초깃값, 나머지 AES-GCM */
-async function unlock(k){const r=await fetch('data.bin?v='+DATAVER).catch(()=>null);if(!r||!r.ok)throw Error('net');let b;try{b=new Uint8Array(await r.arrayBuffer())}catch{throw Error('net')}
+async function decr(url,k){const r=await fetch(url).catch(()=>null);if(!r||!r.ok)throw Error('net');let b;try{b=new Uint8Array(await r.arrayBuffer())}catch{throw Error('net')}
   const c=crypto.subtle,m=await c.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']),a=await c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt']);
   let z;try{z=await c.decrypt({name:'AES-GCM',iv:b.slice(16,28)},a,b.slice(28))}catch{throw Error('key')}
-  return unzip(z)}
+  return z}
+const unlock=async k=>unzip(await decr('data.bin?v='+DATAVER,k));
 const unzip=async z=>{await lib();return pickLessons(JSON.parse(await (await JSZip.loadAsync(z)).file('d.json').async('string')))};
 /* QR에 열쇠가 있으면 개역개정, 없으면 누구나 받는 개역한글(open.zip) */
 async function get(k){if(getting)return;getting=true;why='';if(!books().length)home();
@@ -115,11 +118,11 @@ async function get(k){if(getting)return;getting=true;why='';if(!books().length)h
     if(!g){src='o';const r=await fetch('open.zip?v='+DATAVER);if(!r.ok)throw 0;g=await unzip(await r.arrayBuffer())}
     g=g.filter(([n])=>!packs[n]||packs[n].src=='o'||packs[n].src==src);if(g.length)await putBooks(g,src);if(k)S.k=k;S.dv=DATAVER;keep();navigator.storage?.persist?.().catch(()=>{})}
   catch{why='net';if(k)S.k=k;keep()}
-  getting=false;if(view=='home')home()}
+  getting=false;if(view=='home')home();else if(view=='ins')ins(1)}
 async function putBooks(g,src){const put=[],ver=Date.now().toString(36),old=Object.entries(packs).filter(([n])=>g.some(x=>x[0]==n));
   for(const [n,a] of g){const all=order(a);put.push(['packs/'+n+'__'+ver+'_0',{j:JSON.stringify(all)}],['packs/'+n,{kind:'book',name:BOOKS[n-1],ver,chunks:1,when:ymd(),...(src?{src}:{}),index:JSON.stringify(all.map(x=>[x.id,x.r,x.t]))}])}
   await db.bulk(put);for(const [n,p] of old)for(let i=0;i<p.chunks;i++)await db.doc('packs/'+n+'__'+p.ver+'_'+i).delete().catch(()=>{})}
-const begin=()=>{const h=keyOf((/^#k=([^&]+)/.exec(location.hash)||[])[1]),k=h||S.k;if(IOS&&!APPED&&!here&&!books().length||KAKAO)return;if(!books().length||S.dv!=DATAVER||h&&h!=S.k)get(k)};
+const begin=()=>{const h=hashKey,k=h||S.k;if(IOS&&!APPED&&!here&&!books().length||KAKAO)return;if(!books().length||S.dv!=DATAVER||h&&h!=S.k)get(k)};
 function empty(){
   $('nav').hidden=true;$('wk').hidden=true;$('hd').textContent='하루 한 편, 한 주 다섯 편';$('ht').textContent='성경 묵상 공부';let h;
   if(!loaded)h='<p class="mut">여는 중입니다.</p>';
@@ -129,12 +132,27 @@ function empty(){
   else if(getting)h='<h2>말씀을 받는 중입니다</h2><p>처음 한 번만 받습니다. 잠시만 기다려 주십시오.</p>';
   else h=`<h2>말씀을 받지 못했습니다</h2><p>인터넷 연결을 확인하신 뒤 다시 눌러 주십시오.</p><button class="btn" id="re">다시 받기</button>${AND&&!APPED?`<div class="sec"><h3>홈 화면에 두기</h3>${ask?'<button class="btn g" id="iv">홈 화면에 설치하기</button>':HOW.and}</div>`:''}<p class="mut sec">자료와 묵상은 이 기기 안에만 저장되고 밖으로 나가지 않습니다.</p>`;
   $('td').innerHTML=h}
-function ins(){$('in').innerHTML=`<p>이 앱은 로그인 없이 씁니다. 진도와 묵상은 이 기기 안에만 저장됩니다.</p>
-  ${APPED?'':`<div class="up"><h3>이 ${NAMES[DEV]}에 설치하기</h3>${ask?'<p>누르면 바로 설치됩니다.</p><button class="btn" id="iv">설치하기</button>':HOW[DEV]}${IOS||SAF?`<p class="mut">이 창의 기록은 설치한 앱으로 저절로 옮겨지지 않습니다. 이미 공부하셨으면 아래에서 기록을 저장해 설치한 앱에 넣으십시오.</p>`:''}</div>`}
-  <div class="up"><h3>다른 기기에도 설치하기</h3><p>아이폰, 안드로이드폰, 맥, 윈도우 모두 같은 주소로 엽니다. 휴대폰은 카메라로 비추고, 컴퓨터는 주소를 복사해 여십시오.</p>${qrSvg(myUrl())}<p></p><button class="btn g" id="cu">앱 주소 복사하기</button>
-  ${S.k?'<p class="mut">이 주소로 열면 개역개정이 나옵니다. 저작권이 있으니 여러 사람에게 나누지 마십시오.</p>':''}
-  ${Object.keys(NAMES).filter(k=>k!=DEV||APPED).map(k=>`<details><summary><b style="width:auto">${NAMES[k]}에서 설치하는 법</b></summary>${HOW[k]}</details>`).join('')}</div>
-  <div class="up"><h3>기록 저장하고 옮기기</h3><p>기기를 바꾸거나 앱을 지우시기 전에 꼭 저장해 두십시오. 다른 기기에서는 저장한 파일을 넣으시면 이어집니다.</p><button class="btn" id="bs">기록 파일로 저장하기</button><p></p>${pickBtn('기록이나 자료 파일 넣기','g')}</div>`}
+/* 내려받는 앱 파일. 열쇠가 있으면 잠긴 개역개정판(.bin)을 받아 이 기기에서 풀고, 없으면 개역한글판을 그대로 받는다 */
+const FV='1.2-59c0918b',FILES={and:{n:'성경묵상공부_안드로이드용.apk',pub:'app/mukso.apk',enc:'app/a.bin',m:'application/vnd.android.package-archive',how:'<ol><li>받은 파일을 눌러 <b>설치</b>를 누릅니다. 안 보이면 「내 파일」의 다운로드에 있습니다.</li><li>「출처를 알 수 없는 앱」 안내가 나오면 <b>설정</b>을 눌러 허용한 뒤 돌아옵니다.</li></ol>'},
+  pc:{n:'성경묵상공부_윈도우_맥용.html',pub:'app/mukso.html',enc:'app/h.bin',z:1,m:'text/html',how:'<ol><li>받은 파일을 바탕화면에 두고 <b>두 번 누르면</b> 열립니다.</li></ol>'}},DL={};
+const fbtn=(f,g='')=>(DL[f]?.url?`<a class="btn ${g}" href="${DL[f].url}" download="${FILES[f].n}">받아지지 않았으면 여기를 누르십시오</a>`:`<button class="btn ${g}" data-f="${f}" ${DL[f]?'disabled':''}>${DL[f]?'내려받는 중입니다':'앱 파일 내려받기'}</button>`)+FILES[f].how;
+async function down(f){const F=FILES[f],k=hashKey||S.k;if(DL[f])return;DL[f]={busy:1};ins(1);
+  try{let d;if(k)try{d=await decr(F.enc+'?v='+FV,k);if(F.z){await lib();d=await (await JSZip.loadAsync(d)).file('a.html').async('arraybuffer')}}catch(e){if(e.message!='key')throw e;d=0}
+    if(!d){const r=await fetch(F.pub+'?v='+FV);if(!r.ok)throw 0;d=await r.arrayBuffer()}
+    const u=URL.createObjectURL(new Blob([d],{type:F.m})),l=document.createElement('a');DL[f]={url:u};l.href=u;l.download=F.n;document.body.append(l);l.click();l.remove();msg('앱 파일을 내려받았습니다')}
+  catch{delete DL[f];msg('내려받지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주십시오')}
+  if(view=='ins')ins(1)}
+const mine=()=>KAKAO?'<p>카카오톡 안에서는 내려받을 수 없습니다.</p><button class="btn" id="kk">인터넷으로 열기</button>':DEV=='ios'?`<p>아이폰은 애플이 파일 설치를 막아 두어, 홈 화면에 추가하는 것이 내려받기입니다.</p>${HOW.ios}<p>홈 화면의 앱을 처음 열 때 말씀을 받으니, 한 번은 인터넷이 되는 곳에서 여십시오.</p>`:
+  (ask?'<p>누르면 바로 내려받아 설치합니다.</p><button class="btn" id="iv">내려받아 설치하기</button>':'<p>누르면 앱 파일을 받습니다.</p>'+fbtn(DEV=='and'?'and':'pc'))+`<details><summary><b style="width:auto">${ask?'파일로 내려받기':DEV=='and'?'파일 없이 설치하는 법':'앱처럼 설치하는 법'}</b></summary>${ask?fbtn(DEV=='and'?'and':'pc','g'):HOW[DEV]}</details>`;
+function ins(same){const op=same?[...$('in').querySelectorAll('details')].map(d=>d.open):[],n=books().length;$('nav').hidden=!n;
+  $('in').innerHTML=`<p>로그인 없이 쓰는 앱입니다. 한 번 내려받으면 인터넷이 없어도 열립니다.</p>
+  ${APPED?'<div class="up"><h3>이 기기에는 설치되어 있습니다</h3><p>다른 기기에도 내려받으시려면 아래 QR을 쓰십시오.</p></div>':`<div class="up"><h3>이 ${NAMES[DEV]}에 내려받기</h3>${mine()}</div>
+  <p></p><button class="btn g" data-go="home">${n?'오늘 공부로 가기':'내려받지 않고 바로 열기'}</button>`}
+  <div class="up"><h3>다른 기기에 내려받기</h3><p>아이폰, 안드로이드폰, 맥, 윈도우 모두 이 QR 하나로 됩니다. 컴퓨터는 주소를 복사해 여십시오.</p>${qrSvg(myUrl())}<p></p><button class="btn g" id="cu">앱 주소 복사하기</button>
+  ${hashKey||S.k?'<p class="mut">이 QR과 주소, 내려받은 파일에는 개역개정이 들어 있습니다. 저작권이 있으니 여러 사람에게 나누지 마십시오.</p>':''}
+  ${Object.keys(NAMES).filter(k=>k!=DEV||APPED).map(k=>`<details><summary><b style="width:auto">${NAMES[k]}</b></summary>${k=='ios'?HOW.ios:fbtn(k=='and'?'and':'pc','g')+`<p class="mut">파일 없이 설치하기</p>${HOW[k]}`}</details>`).join('')}</div>
+  <div class="up"><h3>기록 저장하고 옮기기</h3><p>진도와 묵상은 이 앱 안에만 저장됩니다. 기기를 바꾸거나, 인터넷 창에서 쓰시다가 내려받은 앱으로 옮기실 때 파일로 저장해 새 앱에 넣으십시오.</p><button class="btn" id="bs">기록 파일로 저장하기</button><p></p>${pickBtn('기록이나 자료 파일 넣기','g')}</div>`;
+  op.forEach((o,i)=>{const d=$('in').querySelectorAll('details')[i];if(d)d.open=o})}
 async function saveLog(){const t=JSON.stringify({app:'dawnstudy',done:S.done,notes:S.notes,book:S.book}),n='성경묵상공부_기록_'+ymd()+'.json',f=new File([t],n,{type:'application/json'});
   if((IOS||AND)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name=='AbortError')return}}
   const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=n;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),9000);msg('기록을 저장했습니다')}
@@ -158,7 +176,7 @@ function upd(){
   <div class="sec"><h3>들어 있는 책</h3>${books().map(b=>`<div class="nt"><b>${E(b.name)}</b> <span class="mut">${b.L.length}편, ${Math.ceil(b.L.length/5)}주</span>${b.pack?`<p class="mut">${E(b.pack.when)}에 올린 자료</p>${own?`<p><button class="chip" data-rb="${b.n}">${BASE.some(x=>x.n==b.n)?'':'이 책 빼기'}</button></p>`:''}`:''}</div>`).join('')}</div>
   ${ed.length?`<div class="sec"><h3>앱에서 고친 편</h3>${ed.map(i=>{const f=find(i);return `<button class="nt" data-o="${E(i)}"><b>${E(f.b.name+' '+f.l[1])}</b><p>${E(f.l[2])}</p></button>`}).join('')}</div>`:''}
   ${own?`<div class="sec"><h3>글 고치기</h3><p>한 편의 글만 고치실 때는 그 편을 열어 묵상 화면 맨 아래 「이 편 글 고치기」를 누르십시오.</p><p class="mut">${books().some(b=>b.pack?.src=="o")?"성경 본문은 개역한글입니다.":"성경 본문은 개역개정입니다."} </p></div>`:''}`;
-  $('ud').insertAdjacentHTML('beforeend','<div class="sec"><h3>다른 기기에서 쓰기</h3><button class="btn g" data-go="ins">설치와 기록 옮기기</button></div>');
+  $('ud').insertAdjacentHTML('beforeend','<div class="sec"><h3>다른 기기에서 쓰기</h3><button class="btn g" data-go="ins">앱 내려받기와 기록 옮기기</button></div>');
   if(U)rep()}
 const zipName=b=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{try{return new TextDecoder('euc-kr').decode(b)}catch{return ''}}};
 const lib=()=>window.JSZip?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='jszip.min.js';s.onload=ok;s.onerror=()=>no(Error('읽기 도구를 받지 못했습니다. 인터넷 연결을 확인해 주십시오'));document.head.append(s)});
@@ -216,9 +234,9 @@ const fail=()=>{loaded=lost=true;fresh()};
 /* ── 화면 ── */
 let view='home';const V={home,plan,log,upd,ins};
 function show(v){view=v;for(const k of ['home','les','plan','log','upd','ins'])$(k).hidden=k!=v;$('nav').hidden=v=='les';document.body.style.paddingBottom=v=='les'?'40px':'';document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(V[v]){stop();V[v]();scrollTo(0,0)}}
-const fresh=()=>{if(view=='upd'&&(busy||U))return;if(V[view])V[view]()};
+const fresh=()=>{if(view=='upd'&&(busy||U))return;if(V[view])V[view](1)};
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.v)show(d.v);else if(d.o)openLes(d.o,+d.at||0);else if(d.go)show(d.go);
+  if(d.f)down(d.f);else if(d.v)show(d.v);else if(d.o)openLes(d.o,+d.at||0);else if(d.go)show(d.go);
   else if(d.s){stop();step=+d.s;les()}
   else if(d.b){S.book=+d.b;syncMain();show('home')}
   else if(d.bk){S.book=+d.bk;syncMain();plan()}
@@ -240,7 +258,7 @@ document.addEventListener('change',e=>{if(e.target.id=='bf'&&e.target.files[0]){
   if(e.target.id=='fl'&&e.target.files.length&&!busy){const f=[...e.target.files];e.target.value='';readFiles(f)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keep()}else if(view=='home')home()});
 const wide=matchMedia('(min-width:560px)'),fit=()=>document.querySelector('#sky svg').setAttribute('preserveAspectRatio','xMidYMax '+(wide.matches?'meet':'slice'));wide.onchange=fit;fit();
-show('home');addEventListener('hashchange',()=>/^#k=/.test(location.hash)&&location.reload());
+show(GET&&!APPED?'ins':'home');addEventListener('hashchange',()=>/^#(k=|get)/.test(location.hash)&&location.reload());
 db.collection('packs').where('kind','==','book').onSnapshot(s=>{packs={};s.docs.forEach(d=>packs[d.id]={...d.data()});rebuild();const f=!loaded;loaded=true;if(!getting)fresh();if(f)begin()},fail);
 db.collection('edits').onSnapshot(s=>{edits={};s.docs.forEach(d=>edits[d.id]={...d.data()});rebuild();fresh()},()=>{});
 }

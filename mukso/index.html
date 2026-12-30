@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>성경 묵상 공부</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="robots" content="noindex"><meta name="description" content="하루 한 편, 한 주 다섯 편씩 신약신약신약신약성경을 공부하는 앱">
+<meta name="robots" content="noindex"><meta name="description" content="하루 한 편, 한 주 다섯 편씩 신약성경을 공부하는 앱">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="묵상 공부"><meta name="theme-color" content="#fbd3c0">
 <style>
@@ -84,7 +84,7 @@ details{border-bottom:1px solid var(--line)}summary{list-style:none;display:flex
 .big{display:grid;grid-template-columns:repeat(3,1fr);margin:4px 0 8px}.big b{display:block;font:700 40px/1.1 Hahmlet,serif}.big span{font-size:15px;color:var(--sub)}
 #msg{position:fixed;left:50%;translate:-50%;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;max-width:88vw;width:max-content;z-index:9;font-weight:500}
 .up .btn.g{background:var(--bg)}.up{background:var(--soft);border-radius:18px;padding:20px;margin:14px 0}.up h3{font-size:20px}.up p{margin:6px 0 12px}ul{padding-left:1.2em;margin:8px 0}
-input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=file]:focus-visible+label{outline:3px solid var(--hot)}label.btn{margin:0;cursor:pointer}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=file]:focus-visible+label{outline:3px solid var(--hot)}label.btn{margin:0;cursor:pointer}a.btn{text-decoration:none}.up ol{padding-left:1.3em;margin:12px 0}.up li{margin-bottom:6px}#in summary::after{content:"펼치기";margin-left:auto;font-weight:700;font-size:16px;color:var(--hot)}#in details[open]>summary::after{content:"접기"}
 </style>
 <main id="plan" hidden><div class="w top"><h1>공부 순서</h1><div id="bks"></div><p class="mut" id="bi"></p><div id="wks"></div></div></main>
 <main id="log" hidden><div class="w top"><h1>나의 묵상</h1><div id="lg"></div></div></main>
@@ -92,7 +92,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=fil
 <style>
 .dv{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:14px}.dv .up{margin:0}.qr{background:#fff;border-radius:14px;padding:16px;margin:12px 0;max-width:260px}.qr svg{display:block;width:100%;height:auto}.dv ol{padding-left:1.3em;margin:0}.dv li{margin-bottom:6px}
 </style>
-<main id="ins" hidden><div class="w top"><h1>설치와 기록 옮기기</h1><div id="in"></div></div></main>
+<main id="ins" hidden><div class="w top"><h1>앱 내려받기</h1><div id="in"></div></div></main>
 <nav id="nav" aria-label="화면"><div>
 <button data-v="home"><svg viewBox="0 0 24 24"><path d="M3 18h18M7 18a5 5 0 0110 0M12 5v3M4.500 10l2 1.500M19.500 10l-2 1.500"/></svg>오늘</button>
 <button data-v="plan"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>순서</button>
