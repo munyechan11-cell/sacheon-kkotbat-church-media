@@ -53,7 +53,7 @@ function home(){
   getLesson(id).then(x=>{const k=$('kv');if(k&&x)k.textContent=x.v[x.k][2]}).catch(()=>{});
 }
 
-const DATAVER='13e919f9';let L=null,step=0,mem=1;const ST=['본문','구약','풀이','맺음','묵상'];
+const DATAVER='eb9547f5';let L=null,step=0,mem=1;const ST=['본문','구약','풀이','맺음','묵상'];
 const vs=(a,b)=>L.v.slice(a,b+1).map((v,i)=>{const c=i==0?L.v[0][0]!=v[0]||a==0&&L.e[0]!=v[0]:L.v[a+i-1][0]!=v[0];return `<p><sup>${c?v[0]+':':''}${E(v[3]||v[1])}</sup>${E(v[2])}</p>`}).join('');
 const blk=b=>typeof b=='string'?`<p>${E(b)}</p>`:`<div class="bq"><h3>${E(b.s)}</h3>${b.q.map(q=>`<p class="f">${E(q)}</p>`).join('')}</div>`;
 const prt=p=>(p.v?`<div class="bq"><h3>${E(p.h)}</h3>${vs(...p.v)}</div>`:p.q?`<div class="bq"><h3>${E(p.h)}</h3>${p.q.map(q=>`<p class="f">${E(q)}</p>`).join('')}</div>`:'')+p.b.map(blk).join('');
@@ -133,7 +133,7 @@ function empty(){
   else h=`<h2>말씀을 받지 못했습니다</h2><p>인터넷 연결을 확인하신 뒤 다시 눌러 주십시오.</p><button class="btn" id="re">다시 받기</button>${AND&&!APPED?`<div class="sec"><h3>홈 화면에 두기</h3>${ask?'<button class="btn g" id="iv">홈 화면에 설치하기</button>':HOW.and}</div>`:''}<p class="mut sec">자료와 묵상은 이 기기 안에만 저장되고 밖으로 나가지 않습니다.</p>`;
   $('td').innerHTML=h}
 /* 내려받는 앱 파일. 열쇠가 있으면 잠긴 개역개정판(.bin)을 받아 이 기기에서 풀고, 없으면 개역한글판을 그대로 받는다 */
-const FV='1.2-59c0918b',FILES={and:{n:'성경묵상공부_안드로이드용.apk',pub:'app/mukso.apk',enc:'app/a.bin',m:'application/vnd.android.package-archive',how:'<ol><li>받은 파일을 눌러 <b>설치</b>를 누릅니다. 안 보이면 「내 파일」의 다운로드에 있습니다.</li><li>「출처를 알 수 없는 앱」 안내가 나오면 <b>설정</b>을 눌러 허용한 뒤 돌아옵니다.</li></ol>'},
+const FV='1.2-c962c2fb',FILES={and:{n:'성경묵상공부_안드로이드용.apk',pub:'app/mukso.apk',enc:'app/a.bin',m:'application/vnd.android.package-archive',how:'<ol><li>받은 파일을 눌러 <b>설치</b>를 누릅니다. 안 보이면 「내 파일」의 다운로드에 있습니다.</li><li>「출처를 알 수 없는 앱」 안내가 나오면 <b>설정</b>을 눌러 허용한 뒤 돌아옵니다.</li></ol>'},
   pc:{n:'성경묵상공부_윈도우_맥용.html',pub:'app/mukso.html',enc:'app/h.bin',z:1,m:'text/html',how:'<ol><li>받은 파일을 바탕화면에 두고 <b>두 번 누르면</b> 열립니다.</li></ol>'}},DL={};
 const fbtn=(f,g='')=>(DL[f]?.url?`<a class="btn ${g}" href="${DL[f].url}" download="${FILES[f].n}">받아지지 않았으면 여기를 누르십시오</a>`:`<button class="btn ${g}" data-f="${f}" ${DL[f]?'disabled':''}>${DL[f]?'내려받는 중입니다':'앱 파일 내려받기'}</button>`)+FILES[f].how;
 async function down(f){const F=FILES[f],k=hashKey||S.k;if(DL[f])return;DL[f]={busy:1};ins(1);
