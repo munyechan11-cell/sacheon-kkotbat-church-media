@@ -2,7 +2,7 @@
 {
 "use strict";
 const $=i=>document.getElementById(i),V=$('v'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const KEY='bible66',UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||/Macintosh/.test(UA)&&navigator.maxTouchPoints>1,AND=/Android/.test(UA),KAKAO=/KAKAOTALK/i.test(UA),APPED=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const KEY='bible66',UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||/Macintosh/.test(UA)&&navigator.maxTouchPoints>1,AND=/Android/.test(UA),KAKAO=/KAKAOTALK/i.test(UA),SAM=/SamsungBrowser/.test(UA),APPED=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const HOME=location.href.replace(/[#?].*$/,'').replace(/index\.html$/,'');
 const DAY=['첫째 날','둘째 날','셋째 날','넷째 날','다섯째 날'],DO=['영상으로 먼저 보기','한눈에 보기','말씀 읽기','예수님 만나기','살고 나누기'],CNT=['','한','두','세','네','다섯'];
 const SUB=[b=>b.v.map(v=>D.v[v][2]).join(', ')+' 영상과 책의 배경',b=>'이야기의 흐름과 '+b.st.length+'부분 구조',b=>'중요한 본문 세 곳을 소리 내어 읽기',b=>b.j.t,()=>'외울 말씀, 나눔, 실천, 퀴즈'];
@@ -28,10 +28,13 @@ const kakao=()=>KAKAO?`<div class="kk"><div class="wide">카카오톡 안에서�
 function home(){
   const c=S.cur||1,b=B(c),k=next(c),n=D.b.filter(x=>cnt(x.n)==5).length;document.body.className='wall';
   const go=k<0?(c<66?`<a class="btn" href="#b${c+1}">다음 책 ${esc(B(c+1).name)} 펴기</a>`:`<a class="btn" href="#b1">창세기부터 다시 펴기</a>`):`<a class="btn" href="#b${c}-${k+1}">${DAY[k]} ${cnt(c)?'이어서 하기':'시작하기'}</a>`;
-  V.innerHTML=kakao()+`<header class="top"><div class="wide"><h1>성경 각 권 공부</h1><p class="sub">하루에 한 땀, 다섯 땀이면 책 한 권이 묶입니다.</p><div class="now"><a href="#b${c}" aria-label="${esc(b.name)} 펴기">${cover(b)}</a><div><div class="s nm">${esc(b.name)}</div><p>${k<0?'다섯 땀을 모두 꿰맸습니다.':esc(b.one)}</p>${go}</div></div></div></header>
+  V.innerHTML=kakao()+`<header class="top"><div class="wide"><h1>성경 각 권 공부</h1><p class="sub">하루에 한 땀, 다섯 땀이면 책 한 권이 묶입니다.</p><div class="now"><a href="#b${c}" aria-label="${esc(b.name)} 펴기">${cover(b)}</a><div><div class="s nm">${esc(b.name)}</div><p>${k<0?'다섯 땀을 모두 꿰맸습니다.':esc(b.one)}</p>${go}</div></div></div></header>${ins()}
   <div class="jump"><div class="wide"><a href="#home" data-to="s-ot">구약</a><a href="#home" data-to="s-nt">신약</a><span>묶은 책 ${n}권 / 66권</span></div></div>
   <div class="wide">${D.g.map((g,i)=>(i==0?all('ot'):i==5?all('nt'):'')+`<section class="sh" id="g${i}"><h2>${g[0]}<small>${g[2]-g[1]+1}권</small></h2><div class="row">${D.b.slice(g[1]-1,g[2]).map(x=>`<a href="#b${x.n}" aria-label="${esc(x.name)}, 다섯 땀 가운데 ${cnt(x.n)}땀">${cover(x)}</a>`).join('')}</div></section>`).join('')}
   <p class="src">사천꽃밭교회. 영상은 바이블프로젝트 한국어 유튜브로 연결됩니다.</p></div>`}
+const how=()=>HOW[IOS?'ios':SAM?'sam':AND?'and':'pc'];
+/* 휴대폰 첫 화면: 아직 앱으로 두지 않은 분에게만 보인다 */
+const ins=()=>{let no=APPED||KAKAO||!(IOS||AND);try{no=no||localStorage.getItem('bible66-ins')}catch{}return no?'':`<div class="ins" id="ins"><div class="wide"><img src="icon-192.png" alt="" width="60" height="60"><div><b>휴대폰에 앱으로 두기</b><p>${IOS?'홈 화면에 먼저 두고 거기서 시작하십시오. 그래야 기록이 한곳에 모입니다.':'홈 화면에서 한 번에 열립니다.'}</p></div>${ask?'<button class="btn" type="button" data-inst>설치하기</button>':`<details><summary class="btn">두는 방법 보기</summary>${how()}</details>`}<button class="no" type="button" data-nins>다음에 하겠습니다</button></div></div>`};
 const all=k=>{const x=D.i[k],v=D.v[x.v];return `<section class="sh" id="s-${k}"><h2>${x.lab} 전체<small>${k=='ot'?'타나크, 39권':'27권'}</small></h2><a class="all" href="#${k}"><i style="background-image:url(https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg)"></i><span><b>${esc(x.t)}</b><small>${esc(x.vt)} 영상 ${v[2]}</small></span></a></section>`};
 function intro(k){
   const x=D.i[k];document.body.className='b'+x.g;
@@ -84,14 +87,14 @@ async function chap(n,c){
   try{const t=await text(n);if($('ch'))$('ch').innerHTML=vs(t,[n,c,1,t[c-1].length])}catch{if($('ch'))$('ch').innerHTML='<p>본문을 불러오지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.</p>'}}
 function videos(){document.body.className='';V.innerHTML=`<header class="ti"><div class="in"><h1>영상 모음</h1><p>바이블프로젝트 한국어 영상 ${D.v.length}편</p><input class="fnd" id="fnd" type="search" placeholder="책 이름이나 낱말로 찾기" aria-label="영상 찾기" autocomplete="off"></div></header><div class="in" id="vs"></div>`;vlist('')}
 const vlist=q=>{const w=q.replace(/\s/g,'');$('vs').innerHTML=(w?[['찾은 영상',D.v.map((_,i)=>i).filter(i=>D.v[i][1].replace(/\s/g,'').includes(w))]]:D.vg).map(([t,a])=>`<section class="p"><h2>${esc(t)}</h2>${a.length?vli(a):'<p>찾는 영상이 없습니다. 다른 낱말로 찾아 보십시오.</p>'}</section>`).join('')};
-const HOW={ios:`<ol class="stp"><li>사파리에서 이 앱을 엽니다.</li><li>아래쪽(또는 주소창 옆 점 세 개)의 <b>공유</b> 단추를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li></ol><p class="mut">아이폰은 사파리와 홈 화면 앱의 기록이 따로 남습니다. 홈 화면에 둔 다음 그 앱에서 공부를 시작하십시오.</p>`,and:`<ol class="stp"><li>크롬 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>설치</b>를 누릅니다.</li></ol>`,pc:`<ol class="stp"><li>크롬이나 엣지에서 이 앱을 엽니다.</li><li>주소창 오른쪽의 <b>설치</b> 그림을 누릅니다. 맥 사파리는 <b>파일</b> 메뉴의 <b>Dock에 추가</b>를 누릅니다.</li></ol>`};
+const HOW={ios:`<ol class="stp"><li>사파리에서 이 앱을 엽니다.</li><li>아래쪽(또는 주소창 옆 점 세 개)의 <b>공유</b> 단추를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li></ol><p class="mut">아이폰은 사파리와 홈 화면 앱의 기록이 따로 남습니다. 홈 화면에 둔 다음 그 앱에서 공부를 시작하십시오.</p>`,and:`<ol class="stp"><li>크롬 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>설치</b>를 누릅니다.</li></ol>`,sam:`<ol class="stp"><li>삼성 인터넷 아래쪽 <b>줄 세 개</b>를 누릅니다.</li><li><b>현재 페이지 추가</b>를 누르고 <b>홈 화면</b>을 고릅니다.</li><li><b>추가</b>를 누릅니다.</li></ol>`,pc:`<ol class="stp"><li>크롬이나 엣지에서 이 앱을 엽니다.</li><li>주소창 오른쪽의 <b>설치</b> 그림을 누릅니다. 맥 사파리는 <b>파일</b> 메뉴의 <b>Dock에 추가</b>를 누릅니다.</li></ol>`};
 function my(){
   document.body.className='';const f=D.b.filter(b=>cnt(b.n)==5),ing=D.b.filter(b=>cnt(b.n)&&cnt(b.n)<5),t=D.b.reduce((a,b)=>a+cnt(b.n),0),ms=Object.entries(S.m).filter(x=>x[1].trim()).map(([k,x])=>{const [n,j]=k.split('-');return [D.i[n]?n:+n,j,x]}).sort((a,b)=>(+a[0]||0)-(+b[0]||0));const TT={v:'영상에서 알게 된 것',p:'마음에 남은 구절',j:'예수님께 드리는 한마디'};const at={v:1,p:3,j:4};
   V.innerHTML=`<header class="ti"><div class="in"><h1>내 기록</h1><p>${t}땀을 꿰매고 ${f.length}권을 묶었습니다.</p></div></header><div class="in">
   <section class="p"><h2>글자 크기</h2><div class="sz">${['보통','크게','아주 크게'].map((x,i)=>`<button type="button" data-z="${i}" aria-pressed="${S.z==i}" style="font-size:${[18,21,24][i]}px">${x}</button>`).join('')}</div></section>
   ${ing.length?`<section class="p"><h2>공부하는 책</h2>${ing.map(b=>`<div class="mm"><a href="#b${b.n}">${esc(b.name)}</a> <span class="mut">${CNT[cnt(b.n)]} 땀</span></div>`).join('')}</section>`:''}
   <section class="p"><h2>적어 둔 글</h2>${ms.length?ms.map(([n,j,x])=>`<div class="mm"><a href="#${D.i[n]?n:`b${n}-${at[j]||5}`}">${esc((D.i[n]?.t)||B(n).name)}</a> <span class="mut">${esc(TT[j]||(D.i[n]||B(n)).ask[+j[1]]||'')}</span><p>${esc(x)}</p></div>`).join(''):'<p class="mut">공부하면서 적은 글이 여기에 모입니다.</p>'}</section>
-  <section class="p" id="inst"><h2>${IOS||AND?'홈 화면에 두기':'이 컴퓨터에 설치하기'}</h2>${APPED?'<p>이미 앱으로 열려 있습니다.</p>':ask?'<button class="btn f" type="button" data-inst>설치하기</button>':HOW[IOS?'ios':AND?'and':'pc']}</section>
+  <section class="p" id="inst"><h2>${IOS||AND?'홈 화면에 두기':'이 컴퓨터에 설치하기'}</h2>${APPED?'<p>이미 앱으로 열려 있습니다.</p>':ask?'<button class="btn f" type="button" data-inst>설치하기</button>':how()}</section>
   <section class="p"><h2>다른 분께 알려 주기</h2><p style="margin-bottom:12px">휴대폰 카메라로 이 그림을 비추면 앱이 열립니다.</p><div id="qr"></div><div class="two"><button class="btn l" type="button" data-copy>앱 주소 복사하기</button></div></section>
   <section class="p"><h2>기록 옮기기</h2><p class="mut" style="margin-bottom:12px">기록은 이 기기에만 있습니다. 휴대폰을 바꿀 때는 파일로 저장해 새 휴대폰에서 불러오십시오.</p><div class="two"><button class="btn l" type="button" data-exp>기록 저장하기</button><button class="btn l" type="button" data-imp>기록 불러오기</button></div><input type="file" id="imp" accept=".json,application/json" hidden></section>
   <p class="src">사천꽃밭교회 「성경 각 권 공부」. 공부 내용은 교회에서 쓰려고 새로 쓴 글입니다. 책을 쓴 때와 쓴 사람은 학자마다 의견이 다를 수 있습니다. 본문은 성경전서 개역한글판입니다. 영상은 바이블프로젝트 한국어(BibleProject - Korean) 유튜브 채널의 영상이며, 이 앱은 바이블프로젝트가 만든 것이 아닙니다.</p></div>`;
@@ -123,13 +126,14 @@ V.addEventListener('click',e=>{
   else if('copy' in d)copy(HOME,'앱 주소를 복사했습니다');
   else if('ext' in d)location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);
   else if('inst' in d)ask?.prompt();
+  else if('nins' in d){try{localStorage.setItem('bible66-ins','1')}catch{}document.getElementById('ins')?.remove()}
   else if('exp' in d){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:KEY,s:S})],{type:'application/json'}));a.download='성경각권공부_내기록.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
   else if('imp' in d)$('imp').click()});
 V.addEventListener('input',e=>{const d=e.target.dataset;if(d.m){S.m[d.m]=e.target.value;save()}else if(e.target.id=='fnd')vlist(e.target.value)});
 V.addEventListener('change',async e=>{const t=e.target;if(t.dataset.c){S.c[t.dataset.c]=t.checked;save()}
   else if(t.id=='imp'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app!=KEY||typeof j.s!='object')throw 0;const o=j.s,cl=x=>x&&typeof x=='object'?x:{};for(const k in cl(o.d)){const n=+k;if(n>=1&&n<=66)S.d[n]=(S.d[n]||0)|(+o.d[k]&31)}for(const k in cl(o.m))if(/^([1-9]|[1-5]\d|6[0-6]|ot|nt)-\w+$/.test(k)&&!(S.m[k]||'').trim())S.m[k]=String(o.m[k]);for(const k in cl(o.q))S.q[k]??=o.q[k];for(const k in cl(o.c))S.c[k]??=!!o.c[k];save();my();msg('기록을 불러왔습니다')}catch{msg('이 앱에서 저장한 기록 파일이 아닙니다')}t.value=''}});
 addEventListener('hashchange',route);
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(location.hash=='#my')my()});addEventListener('appinstalled',()=>{ask=null;msg('설치했습니다')});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(location.hash=='#my')my();const i=document.getElementById('ins');if(i)i.outerHTML=ins()});addEventListener('appinstalled',()=>{ask=null;document.getElementById('ins')?.remove();msg('설치했습니다')});
 fetch('books.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;$('wait').remove();$('nav').hidden=false;route()}).catch(()=>{$('wait').textContent='책장을 열지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.'});
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
