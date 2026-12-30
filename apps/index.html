@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>사천꽃밭교회 앱 모음</title>
+<meta name="description" content="말씀 묵상, 성경 공부, 암송, 통독, 생명의 삶을 한곳에서 엽니다">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#15346B">
+<meta property="og:title" content="사천꽃밭교회 앱 모음"><meta property="og:description" content="말씀 묵상, 성경 공부, 암송, 통독, 생명의 삶을 한곳에서 엽니다">
+<meta property="og:type" content="website"><meta property="og:url" content="https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/apps/">
+<meta property="og:image" content="https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/apps/og.png">
+<link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:G;src:url(../bible66/g500.woff2);font-weight:500;font-display:swap}@font-face{font-family:G;src:url(../bible66/g700.woff2);font-weight:700;font-display:swap}@font-face{font-family:S;src:url(../bible66/song.woff2);font-display:swap}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:#1b2430;font:500 19px/1.6 G,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+header{background:#15346B;color:#fff;padding:calc(34px + env(safe-area-inset-top)) 0 28px}.in{max-width:640px;margin:auto;padding:0 20px}
+h1{font:400 clamp(34px,9.5vw,46px)/1.2 S,G,serif}header p{margin-top:8px;color:#dbe5f5}
+h2{font-size:22px;line-height:1.4;margin:34px 0 4px;color:#15346B}ul{list-style:none;padding:0}ol{padding-left:1.4em}ol li{margin:8px 0}
+.a{display:grid;grid-template-columns:68px 1fr;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid #d5dbe2;color:inherit;text-decoration:none}.a:active{background:#eef2f6}
+.a img{width:68px;height:68px;border-radius:16px;display:block}.a b{display:block;font-size:21px;line-height:1.35}.a small{display:block;font-size:17px;line-height:1.45;color:#4d5866}
+.a.no img{opacity:.45}.a.no small{color:#a03024;font-weight:700}
+.btn{display:grid;place-items:center;width:100%;min-height:60px;margin-top:14px;padding:10px 16px;border:0;border-radius:8px;background:#15346B;color:#fff;font:700 19px/1.4 G,sans-serif;text-decoration:none;cursor:pointer}.btn.l{background:#fff;color:#15346B;border:2px solid #15346B}
+#kk{background:#f2b632;color:#1b2430;padding:16px 0 18px}#kk .btn{background:#1b2430}#ok{min-height:1.6em;margin-top:10px;font-weight:700}
+footer{padding:20px 0 calc(48px + env(safe-area-inset-bottom))}[hidden]{display:none!important}:focus-visible{outline:3px solid #f2b632;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="kk" hidden><div class="in"><p>카카오톡 안에서는 앱을 휴대폰에 둘 수 없습니다. 먼저 아래 단추를 눌러 주십시오.</p><a class="btn" id="ko">휴대폰 인터넷으로 열기</a></div></div>
+<header><div class="in"><h1>꽃밭교회 앱 모음</h1><p>쓰실 앱을 누르면 바로 열립니다.</p></div></header>
+<main class="in" id="m"></main>
+<footer class="in"><h2 id="ht"></h2><ol id="ho"></ol><h2>다른 분께 보내기</h2><p>이 주소 하나로 모든 앱이 열립니다. 우리 교회 안에서만 나누어 주십시오.</p><button class="btn l" type="button" id="cp">앱 모음 주소 복사하기</button><p id="ok" role="status"></p></footer>
+<script>
+const $=i=>document.getElementById(i),U=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(U)||/Macintosh/.test(U)&&navigator.maxTouchPoints>1,AND=/Android/.test(U),KK=/KAKAOTALK/i.test(U),LS='apps-key';
+/* 열쇠: 역사지리-장년-청소년-어린이. 주소로 받은 것만 쓰고 이 파일에는 적지 않는다 */
+let k=(/^#k=(\d{12}-[a-z0-9]{8,40}-[a-z0-9]{8,40}-[a-z0-9]{8,40})$/.exec(location.hash)||[])[1]||'';
+try{if(k)localStorage.setItem(LS,k);else k=localStorage.getItem(LS)||''}catch(e){}
+const K=k.split('-'),have=(i,s)=>{if(K[i])return K[i];try{return localStorage.getItem(s)||''}catch(e){return ''}};
+const g=have(0,'geo-key'),L=['adult','teen','kids'].map((m,i)=>have(i+1,'key-'+m));
+const A=[['날마다',[['성경 묵상 공부','하루 한 편씩 읽는 신약성경','../mukso/','../mukso/icon-192.png'],['말씀 샤우팅','하루 한 구절 외치고 외우기','../shouting/','../shouting/icon-192.png'],['90일 성경통독','날마다 읽을 곳과 읽은 표시','../tongdok/','../tongdok/icon-192.png']]],
+['성경 공부',[['성경 각 권 공부','한 주에 한 권, 성경 66권','../bible66/','../bible66/icon-192.png'],['성경 역사지리 공부','지도와 함께 배우는 열아홉 강',g&&'../geo/?k='+g,'../geo/icon192.png'],['성경 관주 찾기','이어지는 말씀 찾아보기','../gwanju/','../gwanju/icon-192.png']]],
+['생명의 삶',[['생명의 삶 점검','장년부',L[0]&&'../life/adult/#k='+L[0],'../life/adult/icon192.png'],['청소년 생명의 삶','청소년부',L[1]&&'../life/teen/#k='+L[1],'../life/teen/icon192.png'],['어린이 생명의 삶','어린이부',L[2]&&'../life/kids/#k='+L[2],'../life/kids/icon192.png']]],
+['교회 소식',[['교회 홈페이지','예배, 주보, 설교, 교회 풍경','https://sacheon-kkotbat-church.vercel.app','icon-192.png']]]];
+$('m').innerHTML=A.map(([t,x])=>`<h2>${t}</h2><ul>${x.map(([n,s,h,i])=>`<li>${h?`<a class="a" href="${h}">`:'<div class="a no">'}<img src="${i}" alt="" width="68" height="68"><span><b>${n}</b><small>${h?s:'교회에서 받은 QR로 여시면 열립니다'}</small></span>${h?'</a>':'</div>'}</li>`).join('')}</ul>`).join('');
+const H=IOS?['아이폰 홈 화면에 두기',['사파리의 <b>공유</b> 단추를 누릅니다.','<b>홈 화면에 추가</b>를 고르고 <b>추가</b>를 누릅니다.','앱마다 따로 두고 쓰시려면 그 앱을 연 다음 똑같이 하십시오. 적은 글이 한곳에 모입니다.']]:AND?['휴대폰 홈 화면에 두기',['인터넷 앱의 점 세 개 단추(삼성 인터넷은 줄 세 개)를 누릅니다.','<b>홈 화면에 추가</b>를 고릅니다.']]:['컴퓨터에서 쓰기',[`${/Macintosh/.test(U)?'<b>Command와 D</b>':'<b>Ctrl과 D</b>'}를 눌러 즐겨찾기에 넣어 두십시오.`]];
+$('ht').textContent=H[0];$('ho').innerHTML=H[1].map(x=>`<li>${x}</li>`).join('');
+const full=location.origin+location.pathname+(k?'#k='+k:'');
+if(KK&&(IOS||AND)){$('kk').hidden=false;$('ko').href='kakaotalk://web/openExternal?url='+encodeURIComponent(full)}
+/* 아이폰은 홈 화면에 둘 때 지금 주소가 그대로 담겨야 열쇠가 따라간다 */
+if(IOS){if(k&&!location.hash)history.replaceState(null,'','#k='+k)}else{const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}
+$('cp').onclick=async()=>{const t='[사천꽃밭교회 앱 모음]\n'+full;try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}$('ok').textContent='복사했습니다. 카톡에 붙여 넣으십시오.'};
+</script>
+</body>
+</html>
