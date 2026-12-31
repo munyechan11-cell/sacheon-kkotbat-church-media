@@ -68,7 +68,7 @@ async function openLes(id,s=0){
 function les(){
   const f=find(L.id);$('stp').innerHTML=ST.map((t,i)=>`<button data-s="${i}" ${i==step?'aria-current="step"':''}>${t}</button>`).join('');
   document.documentElement.style.setProperty('--fs',S.fs+'px');let h='';
-  if(step==0)h=`<h2>${E(L.t)}</h2><p class="mut">${E(L.l)}</p><div class="vs">${vs(0,L.v.length-1)}</div><div class="sec">${pick('open')}</div>`;
+  if(step==0)h=`<h2>${E(L.t)}</h2><p class="mut">${E(L.l)}</p><div class="vs">${vs(0,L.v.length-1)}</div><p class="mut">${packs[L.id.split('-')[0]]?.src=='o'?'성경 본문: 개역한글. 교회에서 받은 QR로 여시면 개역개정으로 바뀝니다.':'성경 본문: 개역개정'}</p><div class="sec">${pick('open')}</div>`;
   if(step==1)h=`<h2>구약에서 오는 길</h2><p class="mut">오늘 본문이 구약 어디에서 오는지 봅니다.</p>${pick('old')}`;
   if(step==2)h=`<h2>말씀 풀이</h2><p class="mut">한 대목씩 읽고 풀어 갑니다.</p>${pick('mid')}`;
   if(step==3)h=`<h2>맺는 말</h2><div style="height:14px"></div>${pick('end')}<div class="sec"><h2>붙잡을 말씀</h2><p class="mut">가려진 자리를 떠올려 보고, 눌러서 확인합니다.</p><div id="mm"></div></div>`;
@@ -226,8 +226,18 @@ async function save(){const x=JSON.parse(JSON.stringify(L));x.t=$('e-t').value.t
   $('sv').disabled=true;try{const o={t:x.t,j:JSON.stringify(x)};await db.doc('edits/'+x.id).set(o);edits[x.id]=o;rebuild();L=x;step=0;les();msg('고친 글을 저장했습니다')}catch{$('sv').disabled=false;msg('저장하지 못했습니다. 다시 눌러 주십시오')}}
 
 /* ── 듣기 ── (tts.js) */
+/* 녹음: aud/index.json에 있는 편은 녹음 파일로 읽고, 없는 편은 휴대폰 음성으로 읽는다. 녹음은 성경 본문과 원고가 들어 있어 같은 열쇠로 잠가 둔다.
+   파일 하나는 초깃값 12 + AES-GCM, 속은 글 길이 4바이트 + [[글,시작,끝]…] + mp3 */
+let AU=null,AK=null,AF={};
+const auds=async()=>{try{const r=await fetch('aud/index.json',{cache:'no-cache'});if(!r.ok)throw 0;AU=await r.json();localStorage.setItem('mukso-aud',JSON.stringify(AU))}catch{try{AU??=JSON.parse(localStorage.getItem('mukso-aud')||'null')}catch{}}};auds();
+const akey=()=>{const k=hashKey||S.k,b=Uint8Array.from(atob(AU.s),c=>c.charCodeAt(0)),c=crypto.subtle;return AK??=c.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']).then(m=>c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b,iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt'])).catch(e=>{AK=null;throw e})};
+async function tapeOf(id){if(AF.id==id)return AF;const u='aud/'+id+'.bin?'+AU.n[id];let c=null,r=null;try{c=await caches.open('aud-mukso');r=await c.match(u)}catch{}
+  if(!r){r=await fetch(u);if(!r.ok)throw 0;try{for(const k of await c.keys())if(k.url.includes('/'+id+'.bin'))await c.delete(k);await c.put(u,r.clone())}catch{}}
+  const b=new Uint8Array(await r.arrayBuffer()),d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await akey(),b.slice(12)),n=new DataView(d).getUint32(0);
+  if(AF.url)URL.revokeObjectURL(AF.url);return AF={id,t:JSON.parse(new TextDecoder().decode(new Uint8Array(d,4,n))),url:URL.createObjectURL(new Blob([new Uint8Array(d,4+n)],{type:'audio/mpeg'}))}}
+Reader.retry=()=>speak();
 const stop=()=>Reader.stop();Reader.changed=v=>{$('tts').style.color=v?'var(--hot)':'';$('tts').setAttribute('aria-label',v?'듣기 끄기':'듣기')};
-function speak(){Reader.start([...$('bd').querySelectorAll('h2,h3,p:not(.mut)')].filter(e=>!e.closest('.nx,.mem,#mm')).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup').forEach(s=>s.remove());return {el:e,text:c.textContent.trim()}}).filter(x=>x.text))}
+function speak(){const id=L?.id,rec=(hashKey||S.k)&&AU?.n?.[id];Reader.start([...$('bd').querySelectorAll('h2,h3,p:not(.mut)')].filter(e=>!e.closest('.nx,.mem,#mm')).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup').forEach(s=>s.remove());return {el:e,text:c.textContent.trim()}}).filter(x=>x.text),rec?()=>tapeOf(id):null)}
 
 const syncMain=()=>{S.t=Date.now();keep()},later={},syncNote=id=>{clearTimeout(later.n);later.n=setTimeout(keep,300)};addEventListener('pagehide',keep);
 const fail=()=>{loaded=lost=true;fresh()};
