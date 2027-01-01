@@ -1,6 +1,30 @@
 {
   "items": [
     {
+      "file": "scenes/2026-review.mp4",
+      "poster": "scenes/2026-review.jpg",
+      "title": "2026년 사천꽃밭교회가 걸어온 한 해",
+      "date": "2026-12-31"
+    },
+    {
+      "file": "scenes/2026-12-27-sunday-1.mp4",
+      "poster": "scenes/2026-12-27-sunday-1.jpg",
+      "title": "26년 주일 예배 풍경",
+      "date": "2026-12-27"
+    },
+    {
+      "file": "scenes/2026-12-27-sunday-2.mp4",
+      "poster": "scenes/2026-12-27-sunday-2.jpg",
+      "title": "26년 주일 예배 풍경",
+      "date": "2026-12-27"
+    },
+    {
+      "file": "scenes/2026-12-27-sunday-3.mp4",
+      "poster": "scenes/2026-12-27-sunday-3.jpg",
+      "title": "26년 주일 예배 풍경",
+      "date": "2026-12-27"
+    },
+    {
       "file": "scenes/2027-01-03-bulletin-1.png",
       "title": "1월 3일 신년감사예배 주보 1면",
       "date": "2027-01-03",
