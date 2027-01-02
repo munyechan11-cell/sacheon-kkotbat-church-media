@@ -15,7 +15,7 @@ button.s{background:#fff;color:#1c1822}[hidden]{display:none!important}
 <div id="g" hidden style="display:grid;gap:1.2rem"><h2>아이폰 홈 화면에 넣기</h2><ol><li>사파리 아래쪽의 <b>공유</b> 단추(네모에서 위로 나가는 화살표)를 누릅니다.</li><li>목록을 올려 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누릅니다.</li><li>홈 화면에 생긴 그림을 눌러 시작합니다.</li></ol><p>홈 화면에 먼저 넣은 다음 시작해야 기록이 한곳에 모입니다.</p><button class="s" id="go">넣지 않고 여기서 바로 보기</button></div>
 <a class="b" id="k" hidden>사파리로 열기</a></main>
 <script>
-const LS='key-teen',V='2f91787624',$=i=>document.getElementById(i),tell=t=>$('p').textContent=t;
+const LS='key-teen',V='4989895837',$=i=>document.getElementById(i),tell=t=>$('p').textContent=t;
 let key=(location.hash.match(/^#k=([a-z0-9]{8,40})$/)||[])[1]||'';
 try{if(key)localStorage.setItem(LS,key);else key=localStorage.getItem(LS)||''}catch(e){}
 const app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
