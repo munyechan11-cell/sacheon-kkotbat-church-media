@@ -210,11 +210,12 @@ const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t)}catch{const 
 /* 듣기: aud/index.json에 있는 책은 녹음으로, 없는 책과 장 전체 읽기는 휴대폰 음성으로 읽는다. 녹음에는 개역개정 본문이 들어 있어 교회 QR의 번호로 잠가 둔다.
    파일 하나는 초깃값 12 + AES-GCM, 속은 글 길이 4바이트 + [[글,시작,끝]…] + mp3. 화면의 글과 똑같은 글을 찾아 트므로 글을 고치면 그 책을 다시 녹음할 것 */
 const sayable=E=>[...E.querySelectorAll('h2,h3,p,dt,dd,.rf,.st b,summary,label.t,.ck span')].filter(e=>!e.closest('.qz,.src,.mut')&&!e.matches('.mut,.hide *')&&!(e.tagName=='P'&&e.closest('details:not([open])'))&&!(e.tagName=='H2'&&e.nextElementSibling?.matches('.qz'))&&!(e.tagName=='P'&&e.nextElementSibling?.matches('a.btn'))).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup,summary>span').forEach(s=>s.remove());c.querySelectorAll('small').forEach(s=>s.prepend(' '));if(c.matches('.ky'))c.textContent=[...c.children].map(s=>s.textContent).join(', ');return {el:e,text:c.textContent.trim()}}).filter(x=>x.text);
-let AU=null,AK=null,AF={};
-const auds=async()=>{try{const r=await fetch('aud/index.json',{cache:'no-cache'});if(!r.ok)throw 0;AU=await r.json();localStorage.setItem('bible66-aud',JSON.stringify(AU))}catch{try{AU??=JSON.parse(localStorage.getItem('bible66-aud')||'null')}catch{}}};auds();
+/* 녹음은 용량이 커서 이 저장소의 audio 가지에 둔다(main에 넣지 말 것) */
+const AB='https://raw.githubusercontent.com/munyechan11-cell/sacheon-kkotbat-church-media/audio/bible66/';let AU=null,AK=null,AF={};
+const auds=async()=>{try{const r=await fetch(AB+'index.json',{cache:'no-cache'});if(!r.ok)throw 0;AU=await r.json();localStorage.setItem('bible66-aud',JSON.stringify(AU))}catch{try{AU??=JSON.parse(localStorage.getItem('bible66-aud')||'null')}catch{}}};auds();
 const akey=()=>AK??=(async()=>{const c=crypto.subtle,m=await c.importKey('raw',new TextEncoder().encode(G.k),'PBKDF2',false,['deriveKey']);return c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(AU.s),x=>x.charCodeAt(0)),iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt'])})().catch(e=>{AK=null;throw e});
-async function tapeOf(id){if(AF.id==id)return AF;const u='aud/'+id+'.bin?'+AU.n[id];let c=null,r=null;try{c=await caches.open('aud-bible66');r=await c.match(u)}catch{}
-  if(!r){r=await fetch(u);if(!r.ok)throw 0;try{for(const k of await c.keys())if(k.url.includes('/aud/'+id+'.bin'))await c.delete(k);await c.put(u,r.clone())}catch{}}
+async function tapeOf(id){if(AF.id==id)return AF;const u=AB+id+'.bin?'+AU.n[id];let c=null,r=null;try{c=await caches.open('aud-bible66');r=await c.match(u)}catch{}
+  if(!r){r=await fetch(u);if(!r.ok)throw 0;try{for(const k of await c.keys())if(k.url.includes('/'+id+'.bin'))await c.delete(k);await c.put(u,r.clone())}catch{}}
   const b=new Uint8Array(await r.arrayBuffer()),d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await akey(),b.slice(12)),n=new DataView(d).getUint32(0);
   if(AF.url)URL.revokeObjectURL(AF.url);return AF={id,t:JSON.parse(new TextDecoder().decode(new Uint8Array(d,4,n))),url:URL.createObjectURL(new Blob([new Uint8Array(d,4+n)],{type:'audio/mpeg'}))}}
 const recId=()=>{const m=/^#(?:b(\d+)-[1-5l]|(ot|nt)(?:-l)?)$/.exec(location.hash),id=m&&(m[1]||m[2]);return id&&on()&&AU?.n?.[id]?id:null};
