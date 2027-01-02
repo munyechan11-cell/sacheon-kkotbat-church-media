@@ -15,9 +15,10 @@ button.s{background:#fff;color:#1c1822}[hidden]{display:none!important}
 <div id="g" hidden style="display:grid;gap:1.2rem"><h2>아이폰 홈 화면에 넣기</h2><ol><li>사파리 아래쪽의 <b>공유</b> 단추(네모에서 위로 나가는 화살표)를 누릅니다.</li><li>목록을 올려 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누릅니다.</li><li>홈 화면에 생긴 그림을 눌러 시작합니다.</li></ol><p>홈 화면에 먼저 넣은 다음 시작해야 기록이 한곳에 모입니다.</p><button class="s" id="go">넣지 않고 여기서 바로 보기</button></div>
 <a class="b" id="k" hidden>사파리로 열기</a></main>
 <script>
-const LS='key-kids',V='dbacddd18e',$=i=>document.getElementById(i),tell=t=>$('p').textContent=t;
+const LS='key-kids',V='fe2516c785',$=i=>document.getElementById(i),tell=t=>$('p').textContent=t;
 let key=(location.hash.match(/^#k=([a-z0-9]{8,40})$/)||[])[1]||'';
 try{if(key)localStorage.setItem(LS,key);else key=localStorage.getItem(LS)||''}catch(e){}
+let hub=0;try{hub=sessionStorage.getItem('life-hub')}catch(e){}
 const app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 async function open_(){
@@ -30,6 +31,6 @@ async function open_(){
  if(!ios){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}}
 if(/KAKAOTALK/i.test(navigator.userAgent)){const w=ios?'사파리로':'인터넷 앱으로';tell('카카오톡 안에서는 홈 화면에 넣을 수 없습니다. '+w+' 열어 주세요.');$('k').textContent=w+' 열기';$('k').hidden=false;$('k').href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
 else if(!key)tell('받으신 QR을 휴대폰 카메라로 찍거나, 받으신 주소를 그대로 누르면 열립니다.');
-else if(ios&&!app&&/^#k=/.test(location.hash)){tell('한 번만 넣어 두면 앱처럼 열립니다.');$('g').hidden=false;$('go').onclick=open_}
+else if(ios&&!app&&!hub&&/^#k=/.test(location.hash)){tell('한 번만 넣어 두면 앱처럼 열립니다.');$('g').hidden=false;$('go').onclick=open_}
 else open_();
 </script></body></html>

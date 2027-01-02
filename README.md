@@ -41,6 +41,7 @@ QR로 나눈 주소이니 `shouting`, `shouting-android` 폴더를 옮기거나 
 
 ## 생명의 삶 앱 세 가지 (아이폰, 안드로이드, 윈도우, 맥 공용 웹앱)
 `life` 폴더에는 `adult`(생명의 삶 점검), `teen`(청소년), `kids`(어린이) 웹앱이 있습니다. 주소: https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/life/adult/ (끝의 `adult`를 `teen`, `kids`로). 세 앱을 한곳에서 여는 주소: https://munyechan11-cell.github.io/sacheon-kkotbat-church-media/life/
+2027-01-02부터 이 주소가 세 과정을 합친 앱 「생명의 삶」의 첫 화면이며, 한 번 설치하면 안에서 과정을 바꿀 수 있습니다. `life/aud`는 장년부와 청소년이 함께 쓰는 성경 본문 음성입니다.
 글(`data.bin`)과 음성(`aud`)은 모두 잠긴 파일이라 열쇠가 든 QR로만 열립니다. **QR의 열쇠, QR 그림, 잠그지 않은 파일은 여기에 올리지 마십시오.** 기록은 쓰는 사람의 기기 안에만 저장됩니다. 폴더를 옮기거나 이름을 바꾸지 마십시오.
 
 ## 성경 각 권 공부 앱 (아이폰·안드로이드 공용 웹앱)

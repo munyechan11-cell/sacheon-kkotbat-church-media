@@ -1,4 +1,4 @@
-const D='lifeaud-adult',N='life-adult-cb955b6b8b',F=['./','data.bin?v=cb955b6b8b','icon.png'];
+const D='lifeaud-adult',N='life-adult-d9911e05dc',F=['./','data.bin?v=d9911e05dc','icon.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(N).then(c=>c.addAll(F)).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('life-adult-')&&x!==N).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const S=new URL('../aud/',registration.scope).href;if(e.request.method!=='GET'||!e.request.url.startsWith(registration.scope)&&!e.request.url.startsWith(S))return;
