@@ -1,10 +1,24 @@
 /* 읽어 주기. 휴대폰 음성은 시작 신호나 끝 신호를 빠뜨리는 일이 있어서, 짧게 나누어 읽히고 늘 지켜보다가 멈추면 다시 읽힌다.
+   Reader.start([{el,text}], 녹음) 에 녹음을 가져오는 함수를 주면 휴대폰 음성 대신 녹음 파일을 튼다. 녹음은 아이폰 무음 모드에서도, 한국어 음성이 없는 기기에서도 들린다.
    Reader.start([{el,text}]) 로 시작하고 Reader.stop() 으로 멈춘다. 안드로이드 설치 앱에서는 AndroidApp이 소리를 낸다. */
 window.Reader=(()=>{
 const ss=window.speechSynthesis,NA=window.AndroidApp,RATES=[['천천히',.8],['보통',.95],['빠르게',1.15]];
 const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 let voices=[],q=[],i=0,tok=0,on=false,paused=false,u=null,tries=0,silent=0,watch=0,wait=0,lock=null,cur=null,bar,rate=1,heard=false,first=true;try{first=!localStorage.getItem('reader-ok')}catch{}
 try{const r=+localStorage.getItem('reader-rate');if(r>=0&&r<3&&localStorage.getItem('reader-rate')!==null)rate=r}catch{}
+/* 녹음 파일로 읽기. get()은 {t:[[글,시작,끝]…],url} 을 준다. 누르는 순간 빈 소리를 먼저 틀어 두어야 아이폰이 뒤이은 재생을 막지 않는다 */
+const SIL='data:audio/mpeg;base64,//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+let A=null,F=null,poll=0;const FR=[.85,1,1.2];
+const ear=()=>{if(!A){A=new Audio();A.preload='auto';A.setAttribute('playsinline','');A.addEventListener('playing',()=>{if(F&&F.ok){heard=true;show()}});A.addEventListener('pause',()=>{if(F&&F.ok&&on&&!paused&&!A.ended&&!F.go){paused=true;show()}});A.addEventListener('error',()=>{if(F&&F.ok&&on)lose()});A.addEventListener('ended',()=>{if(F&&F.ok&&on)stop()})}return A};
+const lose=()=>{F=null;q=[];mark(null);try{A.pause()}catch{}clearInterval(poll);paused=true;show('녹음을 받지 못했습니다. 인터넷을 확인하십시오')};
+const roll=()=>{A.playbackRate=FR[rate];const p=A.play();p&&p.catch(e=>{if(!on||!F||e.name=='AbortError')return;paused=true;show('「이어 듣기」를 눌러 주십시오')})};
+async function tape(items,get){const f=F={get,items};on=true;paused=false;heard=false;q=[];i=0;ui();help();document.body.classList.add('rd');Reader.changed?.(true);show('녹음을 받는 중입니다');
+  const a=ear();a.loop=true;a.src=SIL;a.play().catch(()=>{});let r=null;try{r=await get()}catch{}if(F!=f||!on)return;if(!r)return lose();
+  const m=new Map(r.t.map(x=>[x[0],x]));q=items.map(x=>{const y=m.get(x.text);return y&&{el:x.el,t:x.text,a:y[1],b:y[2]}}).filter(Boolean);if(!q.length)return lose();
+  a.loop=false;a.src=r.url;f.ok=1;f.go=1;const at=()=>{a.currentTime=q[0].a};if(a.readyState>0)at();else a.addEventListener('loadedmetadata',at,{once:true});
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:items[0].text.slice(0,40),artist:'성경 각 권 공부'});navigator.mediaSession.setActionHandler('pause',()=>on&&!paused&&pause());navigator.mediaSession.setActionHandler('play',()=>on&&paused&&resume())}catch{}
+  mark(q[0].el);if(!paused)roll();clearInterval(poll);poll=setInterval(()=>{if(F!=f||!on)return clearInterval(poll);if(paused||a.seeking||a.paused)return;f.go=0;const c=a.currentTime;if(c<q[i].b-.06)return;
+    const z=q[i].b;if(++i>=q.length)return stop();if(Math.abs(q[i].a-z)>.05)a.currentTime=q[i].a;mark(q[i].el);show()},90)}
 const load=()=>{try{const a=ss.getVoices().filter(v=>/^ko/i.test(v.lang)),w=v=>(/yuna|유나/i.test(v.name)?4:0)+(/premium|enhanced|고품질|향상/i.test(v.name)?1:0)+(v.localService?2:0);if(a.length)voices=a.sort((x,y)=>w(y)-w(x))}catch{}};
 if(ss){load();try{ss.addEventListener('voiceschanged',load)}catch{ss.onvoiceschanged=load}}
 /* 한 번에 70자 안쪽: 길면 중간에 끊기는 음성이 있다 */
@@ -14,7 +28,7 @@ const cut=t=>{const out=[];let b='';const add=s=>{if(b&&(b+' '+s).length>70){out
 const css='body.rd #bd{padding-bottom:120px}.rd-on{background:var(--soft);border-radius:8px;box-shadow:0 0 0 6px var(--soft)}#rd{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--main);color:var(--on);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}#rd>div{max-width:680px;margin:auto;display:flex;gap:8px;align-items:center}#rd span{flex:1;font-size:16px;line-height:1.35}#rd button{min-height:48px;padding:0 14px;border-radius:12px;border:1.5px solid currentColor;font-weight:700;font-size:16px;color:inherit;background:none;flex:none}#rd p{max-width:680px;margin:0 auto 10px;font-size:16px;line-height:1.55}#rd [hidden]{display:none}';
 function ui(){if(!bar){const s=document.createElement('style');s.textContent=css;document.head.append(s);bar=document.createElement('div');bar.id='rd';bar.setAttribute('role','region');bar.setAttribute('aria-label','읽어 주기');
     bar.innerHTML='<p id="rd-h" hidden></p><div><span id="rd-t" role="status"></span><button id="rd-r"></button><button id="rd-p"></button><button id="rd-x">끄기</button></div>';document.body.append(bar);
-    bar.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;if(b.id=='rd-x')stop();else if(b.id=='rd-r'){rate=(rate+1)%3;try{localStorage.setItem('reader-rate',rate)}catch{}if(on&&!paused)again();show()}else paused?resume():pause()})}
+    bar.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;if(b.id=='rd-x')stop();else if(b.id=='rd-r'){rate=(rate+1)%3;try{localStorage.setItem('reader-rate',rate)}catch{}if(F){if(A)A.playbackRate=FR[rate]}else if(on&&!paused)again();show()}else paused?resume():pause()})}
   show()}
 const $=x=>document.getElementById(x);
 function show(t){if(!bar)return;bar.hidden=!on;if(!on)return;$('rd-t').textContent=t||(paused?'잠시 멈췄습니다':heard?`읽는 중 ${Math.min(i+1,q.length)} / ${q.length}`:'소리를 준비하고 있습니다');$('rd-r').textContent=RATES[rate][0];$('rd-p').textContent=paused?'이어 듣기':'멈춤'}
@@ -41,15 +55,15 @@ function say(){
   clear();watch=setInterval(()=>{if(my!=tok)return;tick++;const d=Date.now()-t0,busy=ss.speaking;
     if(!began&&d>3000){if(!busy)return retry();if(d>max)return ++silent>1?fail():next()}
     if(began){if(ss.paused&&busy)try{ss.resume()}catch{}idle=busy||ss.pending?0:idle+1;if(idle>2)return next();if(d>max)return again((i++,tries=0,250))}},300)}
-function start(items){
-  if(on)return paused?resume():stop();q=items.flatMap(x=>cut(x.text).map(t=>({el:x.el,t})));if(!q.length)return;
+function start(items,get){
+  if(on)return paused?resume():stop();if(get)return void tape(items,get);F=null;q=items.flatMap(x=>cut(x.text).map(t=>({el:x.el,t})));if(!q.length)return;
   on=true;paused=false;heard=false;i=tries=silent=0;ui();document.body.classList.add('rd');
   if(!NA&&(!ss||!window.SpeechSynthesisUtterance)){paused=true;show('소리를 낼 수 없습니다');help('none');return Reader.changed?.(true)}
   help(first&&'hear');try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   if(!NA&&(ss.speaking||ss.pending))again();else say();wake();Reader.changed?.(true)}
-function stop(){if(!on)return;on=false;paused=false;clear();tok++;quiet();sleep();mark(null);show();document.body.classList.remove('rd');try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}Reader.changed?.(false)}
-function pause(){paused=true;clear();tok++;quiet();sleep();show()}
-function resume(){paused=false;tries=silent=0;help();show();if(!NA&&(ss.speaking||ss.pending))again();else say();wake()}
-document.addEventListener('visibilitychange',()=>{if(!on)return;if(document.hidden){if(NA&&!paused)pause()}else if(!paused){tries=0;again(400);wake()}});
+function stop(){if(!on)return;if(F){F=null;clearInterval(poll);try{A.pause()}catch{}}on=false;paused=false;clear();tok++;quiet();sleep();mark(null);show();document.body.classList.remove('rd');try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}Reader.changed?.(false)}
+function pause(){paused=true;if(F){A.pause();return show()}clear();tok++;quiet();sleep();show()}
+function resume(){if(F){paused=false;show();if(F.ok)roll();return}if(!q.length){on=false;bar.hidden=true;document.body.classList.remove('rd');Reader.changed?.(false);return Reader.retry?.()}paused=false;tries=silent=0;help();show();if(!NA&&(ss.speaking||ss.pending))again();else say();wake()}
+document.addEventListener('visibilitychange',()=>{if(!on||F)return;if(document.hidden){if(NA&&!paused)pause()}else if(!paused){tries=0;again(400);wake()}});
 addEventListener('pagehide',()=>{if(on)quiet()});
 return {start,stop,pause:()=>{if(on&&!paused)pause()},get on(){return on}}})();

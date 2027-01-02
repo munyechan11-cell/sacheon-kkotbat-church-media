@@ -40,7 +40,7 @@ const prays=d=>`<h2>함께 기도할 제목</h2><ul class="py">${d.y.map(([h,t,r
 /* 모임: 한 화면에서 처음부터 끝까지 */
 async function whole(n){
   const i=D.i[n],b=i||B(n),nmx=i?i.t:b.name,back=i?'#'+n:'#b'+n,here=location.hash;document.body.className='b'+b.g;if(!i){S.cur=+n;save()}
-  const top=`${kakao()}<header class="hd" style="padding-bottom:18px"><div class="in">${bar(null,back,nmx,1)}<h1 style="font-size:clamp(32px,9vw,46px)">함께 공부하기</h1><p class="m">${esc(nmx)}</p></div></header>`;V.innerHTML=top+'<div class="in"><section class="p"><p>강의를 펴는 중입니다.</p></section></div>';
+  const top=`${kakao()}<header class="hd" style="padding-bottom:18px"><div class="in">${bar(null,back,nmx,1)}<h1 style="font-size:clamp(32px,9vw,46px)">함께 공부하기</h1><p class="m">${esc(nmx)}</p>${HEAR}</div></header>`;V.innerHTML=top+'<div class="in"><section class="p"><p>강의를 펴는 중입니다.</p></section></div>';
   let d;try{d=await lec(n)}catch{if(location.hash==here)V.querySelector('section p').textContent='강의를 불러오지 못했습니다. 인터넷을 확인하고 다시 열어 주십시오.';return}if(location.hash!=here)return;
   const J=[['wv','큰 그림'],['w1','강의'],...(i?[]:[['w2','퀴즈']]),['w3','나눔'],['w4','기도']],sec=(x,id='')=>`<section class="p"${id?` id="${id}"`:''}>${x}</section>`;
   V.innerHTML=top+`<div class="jump jw"><div class="in">${J.map(([a,t])=>`<a href="${here}" data-to="${a}">${t}</a>`).join('')}</div></div><div class="in" id="bd">`+sec(`<h2>마음을 여는 이야기</h2>${ans(esc(d.o[0]),d.o[1])}`,'w0')+sec(ov(d,1),'wv')
@@ -72,7 +72,7 @@ const ins=()=>{let no=APPED||KAKAO||!(IOS||AND);try{no=no||localStorage.getItem(
 const all=k=>{const x=D.i[k];return `<section class="sh" id="s-${k}"><h2>${x.lab} 전체<small>${k=='ot'?'타나크, 39권':'27권'}</small></h2><a class="all gt" href="#${k}"><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></a></section>`};
 function intro(k){
   const x=D.i[k];document.body.className='b'+x.g;
-  V.innerHTML=kakao()+`<header class="hd"><div class="in">${bar(null,'#home','책장',1)}<h1>${esc(x.t)}</h1><p class="o">${esc(x.s)}</p></div></header><div class="in" id="bd">
+  V.innerHTML=kakao()+`<header class="hd"><div class="in">${bar(null,'#home','책장',1)}<h1>${esc(x.t)}</h1><p class="o">${esc(x.s)}</p>${HEAR}</div></header><div class="in" id="bd">
   <section class="p"><p style="margin-bottom:14px">큰 그림, 강의, 나눔, 기도제목을 한 화면에서 차례로 봅니다.</p><a class="btn f" href="#${k}-l">강의로 함께 공부하기</a></section>
   <section class="p"><h2>${esc(x.ph)}</h2>${x.p.map(t=>`<p style="margin-bottom:.6em">${esc(t)}</p>`).join('')}</section>
   <section class="p"><h2>${esc(x.hd)}</h2>${x.parts.map(p=>`<div class="pt"><h3>${esc(p[0])}<small>${esc(p[1])}</small></h3><p>${esc(p[3])}</p><div class="lk">${p[2].map(n=>`<a href="#b${n}">${esc(B(n).name)}</a>`).join('')}</div></div>`).join('')}</section>
@@ -80,6 +80,7 @@ function intro(k){
   <section class="p"><h2>나눌 질문</h2>${x.ask.map((a,i)=>memo(k,'a'+i,a)).join('')}</section>
   <section class="p"><h2 style="margin-bottom:14px">기도</h2><p class="pr">${esc(x.pray)}</p></section>
   <section class="p"><h2>더 깊이 읽기</h2>${tli(x.rv)}</section></div><div class="fin"><div class="in"><p>${esc(x.lab)}의 첫 책부터 한 주에 한 권씩 공부합니다.</p><a class="btn f" href="#b${x.n}">${esc(B(x.n).name)} 펴기</a></div></div>`;fill()}
+const HEAR=`<button class="hear" type="button" data-hear><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 8.5a5 5 0 010 7"/></svg><span>음성으로 듣기</span></button>`;
 const bar=(b,back,lab,tts)=>`<div class="bar"><a href="${back}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${esc(lab)}</a><i></i>${tts?`<button type="button" id="tts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 8.5a5 5 0 010 7"/></svg><span>듣기</span></button>`:''}<button type="button" data-size aria-label="글자 크기 바꾸기">가<b style="font-size:1.3em">가</b></button></div>`;
 function book(n){
   const b=B(n),k=next(n);document.body.className='b'+b.g;S.cur=n;save();
@@ -113,7 +114,7 @@ const quiz=(b,i)=>{const q=b.q[i],a=(S.q[b.n]||[])[i];return `<div class="qz" da
 const hideOn=e=>{let i=0;e.querySelectorAll('p').forEach(p=>{const s=p.querySelector('sup');p.innerHTML=(s?s.outerHTML:'')+[...p.childNodes].filter(x=>x!==s).map(x=>x.textContent).join('').split(' ').map(w=>`<span class="${i++%2?'hw':''}">${esc(w)}</span>`).join(' ')})};
 function step(n,k){
   const b=B(n),d=done(n,k),l=k==4;document.body.className='b'+b.g;S.cur=n;save();
-  V.innerHTML=kakao()+`<header class="hd" style="padding-bottom:18px"><div class="in">${bar(b,'#b'+n,b.name,1)}<h1 style="font-size:clamp(32px,9vw,46px)">${DO[k]}</h1><p class="m">${DAY[k]}</p></div></header><div class="in" id="bd">${STEP[k](b)}</div><div class="fin" id="fin"><div class="in">${fin(b,k,d)}</div></div>`;fill();slots()}
+  V.innerHTML=kakao()+`<header class="hd" style="padding-bottom:18px"><div class="in">${bar(b,'#b'+n,b.name,1)}<h1 style="font-size:clamp(32px,9vw,46px)">${DO[k]}</h1><p class="m">${DAY[k]}</p>${HEAR}</div></header><div class="in" id="bd">${STEP[k](b)}</div><div class="fin" id="fin"><div class="in">${fin(b,k,d)}</div></div>`;fill();slots()}
 const fin=(b,k,d,nw)=>{const c=cnt(b.n),nx=next(b.n);return d?`${sew(b.n,nw?k:-1)}<p class="s">${c==5?`${esc(b.name)} 한 권을 다 묶었습니다`:`${CNT[c]} 땀을 꿰맸습니다`}</p><p>${c==5?'이제 모임에서 함께 나눌 차례입니다.':`다음은 ${DAY[nx]}, ${DO[nx]}입니다.`}</p>${c==5?`<a class="btn f" href="${b.n<66?'#b'+(b.n+1):'#home'}">${b.n<66?'다음 책 '+esc(B(b.n+1).name)+' 펴기':'책장으로'}</a>`:`<a class="btn f" href="#b${b.n}-${nx+1}">이어서 하기</a>`}<a class="btn l f" href="#home">책장으로</a>`:`<p>${DAY[k]} 공부를 다 하셨으면 한 땀을 꿰매십시오.</p><button class="btn f" type="button" data-fin="${k}">오늘 공부를 마쳤습니다</button>`};
 async function chap(n,c){
   const b=B(n);if(c<1||c>b.ch)return location.replace('#b'+n);document.body.className='b'+b.g;const u=n==19?'편':'장',nv=`<div class="two" style="margin-top:28px">${c>1?`<a class="btn l" href="#b${n}-c${c-1}">앞 ${u}</a>`:'<span></span>'}${c<b.ch?`<a class="btn l" href="#b${n}-c${c+1}">다음 ${u}</a>`:`<a class="btn l" href="#b${n}">${esc(b.name)} 공부로</a>`}</div>`;
@@ -206,14 +207,25 @@ function route(){
   const wi=wl&&wl[2],b=m&&D.b[m[1]-1]||wl&&wl[1]&&B(wl[1]);if(wi)h=wi;document.title=(b?b.name+' - ':D.i[h]?D.i[h].t+' - ':'')+'성경 각 권 공부';document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue(b||D.i[h]?'--bk':'--wall').trim()||'#1D4A78';
   scrollTo(0,0);if(!first)V.focus({preventScroll:true});first=false}
 const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}msg(ok)};
-const speak=()=>Reader.start([...$('bd').querySelectorAll('h2,h3,p,dt,dd,.rf,.st b,summary')].filter(e=>!e.closest('.qz,.src,.mut')&&!e.matches('.mut,.hide *')&&!(e.tagName=='P'&&e.closest('details:not([open])'))).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup,summary>span').forEach(s=>s.remove());return {el:e,text:c.textContent.trim()}}).filter(x=>x.text));
-Reader.changed=v=>{const t=$('tts');if(t)t.querySelector('span').textContent=v?'듣기 끄기':'듣기'};
+/* 듣기: aud/index.json에 있는 책은 녹음으로, 없는 책과 장 전체 읽기는 휴대폰 음성으로 읽는다. 녹음에는 개역개정 본문이 들어 있어 교회 QR의 번호로 잠가 둔다.
+   파일 하나는 초깃값 12 + AES-GCM, 속은 글 길이 4바이트 + [[글,시작,끝]…] + mp3. 화면의 글과 똑같은 글을 찾아 트므로 글을 고치면 그 책을 다시 녹음할 것 */
+const sayable=E=>[...E.querySelectorAll('h2,h3,p,dt,dd,.rf,.st b,summary,label.t,.ck span')].filter(e=>!e.closest('.qz,.src,.mut')&&!e.matches('.mut,.hide *')&&!(e.tagName=='P'&&e.closest('details:not([open])'))&&!(e.tagName=='H2'&&e.nextElementSibling?.matches('.qz'))&&!(e.tagName=='P'&&e.nextElementSibling?.matches('a.btn'))).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup,summary>span').forEach(s=>s.remove());c.querySelectorAll('small').forEach(s=>s.prepend(' '));if(c.matches('.ky'))c.textContent=[...c.children].map(s=>s.textContent).join(', ');return {el:e,text:c.textContent.trim()}}).filter(x=>x.text);
+let AU=null,AK=null,AF={};
+const auds=async()=>{try{const r=await fetch('aud/index.json',{cache:'no-cache'});if(!r.ok)throw 0;AU=await r.json();localStorage.setItem('bible66-aud',JSON.stringify(AU))}catch{try{AU??=JSON.parse(localStorage.getItem('bible66-aud')||'null')}catch{}}};auds();
+const akey=()=>AK??=(async()=>{const c=crypto.subtle,m=await c.importKey('raw',new TextEncoder().encode(G.k),'PBKDF2',false,['deriveKey']);return c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(AU.s),x=>x.charCodeAt(0)),iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt'])})().catch(e=>{AK=null;throw e});
+async function tapeOf(id){if(AF.id==id)return AF;const u='aud/'+id+'.bin?'+AU.n[id];let c=null,r=null;try{c=await caches.open('aud-bible66');r=await c.match(u)}catch{}
+  if(!r){r=await fetch(u);if(!r.ok)throw 0;try{for(const k of await c.keys())if(k.url.includes('/aud/'+id+'.bin'))await c.delete(k);await c.put(u,r.clone())}catch{}}
+  const b=new Uint8Array(await r.arrayBuffer()),d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await akey(),b.slice(12)),n=new DataView(d).getUint32(0);
+  if(AF.url)URL.revokeObjectURL(AF.url);return AF={id,t:JSON.parse(new TextDecoder().decode(new Uint8Array(d,4,n))),url:URL.createObjectURL(new Blob([new Uint8Array(d,4+n)],{type:'audio/mpeg'}))}}
+const recId=()=>{const m=/^#(?:b(\d+)-[1-5l]|(ot|nt)(?:-l)?)$/.exec(location.hash),id=m&&(m[1]||m[2]);return id&&on()&&AU?.n?.[id]?id:null};
+const speak=()=>{if(!$('bd'))return msg('글을 펴는 중입니다. 잠시 뒤에 눌러 주십시오');const id=recId();Reader.start(sayable($('bd')),id?()=>tapeOf(id):null)};Reader.retry=speak;
+Reader.changed=v=>{const t=$('tts');if(t)t.querySelector('span').textContent=v?'듣기 끄기':'듣기';const h=V.querySelector('[data-hear] span');if(h)h.textContent=v?'듣기 끄기':'음성으로 듣기'};
 V.addEventListener('click',e=>{
   const t=e.target.closest('button,a[data-to]');if(!t)return;const d=t.dataset,h=/^#b(\d+)-(\d|l)$/.exec(location.hash);
   if(d.to){e.preventDefault();$(d.to).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
   else if('size' in d){S.z=(S.z+1)%3;size();save();msg('글자 크기: '+['보통','크게','아주 크게'][S.z])}
   else if(d.z){S.z=+d.z;size();save();V.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z==S.z))}
-  else if(t.id=='tts')speak();
+  else if(t.id=='tts'||'hear' in d)speak();
   else if(d.fin!==undefined){const n=+h[1],k=+d.fin;Reader.stop();S.d[n]=(S.d[n]||0)|1<<k;save();$('fin').firstChild.innerHTML=fin(B(n),k,true,true);$('fin').scrollIntoView({block:'end'})}
   else if(d.whole){Reader.stop();S.d[d.whole]=31;save();msg(B(d.whole).name+' 한 권을 묶었습니다');location.hash='b'+d.whole}
   else if('hide' in d){const o=$('mem').classList.toggle('hide');t.textContent=o?'다시 보기':'가리고 외우기'}
