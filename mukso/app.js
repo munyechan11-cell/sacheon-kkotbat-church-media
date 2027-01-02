@@ -228,7 +228,7 @@ async function save(){const x=JSON.parse(JSON.stringify(L));x.t=$('e-t').value.t
 /* ── 듣기 ── (tts.js) */
 /* 녹음: aud/index.json에 있는 편은 녹음 파일로 읽고, 없는 편은 휴대폰 음성으로 읽는다. 녹음은 성경 본문과 원고가 들어 있어 같은 열쇠로 잠가 둔다.
    파일 하나는 초깃값 12 + AES-GCM, 속은 글 길이 4바이트 + [[글,시작,끝]…] + mp3 */
-let AU=null,AK=null,AF={};
+const QV='1';let AU=null,AK=null,AF={};
 const auds=async()=>{try{const r=await fetch('aud/index.json',{cache:'no-cache'});if(!r.ok)throw 0;AU=await r.json();localStorage.setItem('mukso-aud',JSON.stringify(AU))}catch{try{AU??=JSON.parse(localStorage.getItem('mukso-aud')||'null')}catch{}}};auds();
 const akey=()=>{const k=hashKey||S.k,b=Uint8Array.from(atob(AU.s),c=>c.charCodeAt(0)),c=crypto.subtle;return AK??=c.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']).then(m=>c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b,iterations:600000},m,{name:'AES-GCM',length:256},false,['decrypt'])).catch(e=>{AK=null;throw e})};
 async function tapeOf(id){if(AF.id==id)return AF;const u='aud/'+id+'.bin?'+AU.n[id];let c=null,r=null;try{c=await caches.open('aud-mukso');r=await c.match(u)}catch{}
@@ -237,7 +237,13 @@ async function tapeOf(id){if(AF.id==id)return AF;const u='aud/'+id+'.bin?'+AU.n[
   if(AF.url)URL.revokeObjectURL(AF.url);return AF={id,t:JSON.parse(new TextDecoder().decode(new Uint8Array(d,4,n))),url:URL.createObjectURL(new Blob([new Uint8Array(d,4+n)],{type:'audio/mpeg'}))}}
 Reader.retry=()=>speak();
 const stop=()=>Reader.stop();Reader.changed=v=>{$('tts').style.color=v?'var(--hot)':'';$('tts').setAttribute('aria-label',v?'듣기 끄기':'듣기')};
-function speak(){const id=L?.id,rec=(hashKey||S.k)&&AU?.n?.[id];Reader.start([...$('bd').querySelectorAll('h2,h3,p:not(.mut)')].filter(e=>!e.closest('.nx,.mem,#mm')).map(e=>{const c=e.cloneNode(true);c.querySelectorAll('sup').forEach(s=>s.remove());return {el:e,text:c.textContent.trim()}}).filter(x=>x.text),rec?()=>tapeOf(id):null)}
+/* 지금 화면에서 읽을 글. 맺음에서는 붙잡을 말씀을, 묵상에서는 질문을 함께 읽는다 */
+const words=()=>[...$('bd').querySelectorAll('h2,h3,p:not(.mut),label')].filter(e=>!e.closest('.nx')).map(e=>{if(e.matches('.mem'))return {el:e,text:L.v[L.k][2].trim()};const c=e.cloneNode(true);c.querySelectorAll('sup').forEach(s=>s.remove());return {el:e,text:c.textContent.trim()}}).filter(x=>x.text);
+/* 한 화면을 다 읽으면 다음 화면으로 저절로 넘어가 묵상까지 이어 읽는다 */
+Reader.more=()=>{if(view!='les'||!L||step>=4||!$('stp').children.length)return null;step++;les();return words()};
+/* 묵상 질문 녹음: 모든 편에 함께 쓴다. 질문 글을 고치면 다시 녹음할 것 */
+let QA=null;const qaud=async()=>QA??=(async()=>{const r=await fetch('aud/q.json?'+QV),t=await r.json(),b=await (await fetch('aud/q.mp3?'+QV)).blob();return {t,url:URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}))}})().catch(()=>{QA=null;return null});
+function speak(){const id=L?.id,rec=(hashKey||S.k)&&AU?.n?.[id];Reader.start(words(),rec?async()=>{const [r,x]=await Promise.all([tapeOf(id),qaud()]);return {...r,x}}:null)}
 
 const syncMain=()=>{S.t=Date.now();keep()},later={},syncNote=id=>{clearTimeout(later.n);later.n=setTimeout(keep,300)};addEventListener('pagehide',keep);
 const fail=()=>{loaded=lost=true;fresh()};
@@ -247,7 +253,7 @@ function show(v){view=v;for(const k of ['home','les','plan','log','upd','ins'])$
 const fresh=()=>{if(view=='upd'&&(busy||U))return;if(V[view])V[view](1)};
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.f)down(d.f);else if(d.v)show(d.v);else if(d.o)openLes(d.o,+d.at||0);else if(d.go)show(d.go);
-  else if(d.s){stop();step=+d.s;les()}
+  else if(d.s){const go=Reader.on;stop();step=+d.s;les();if(go)speak()}
   else if(d.b){S.book=+d.b;syncMain();show('home')}
   else if(d.bk){S.book=+d.bk;syncMain();plan()}
   else if(d.mem){mem=+d.mem;memo()}else if('m' in d)b.classList.toggle('o');
